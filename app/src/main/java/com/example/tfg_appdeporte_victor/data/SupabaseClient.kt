@@ -7,8 +7,7 @@ import io.github.jan.supabase.realtime.Realtime
 
 object SupabaseClient {
 
-    // ⚠️ Sustituye estos valores por los tuyos de Supabase → Settings → API
-    private const val SUPABASE_URL = "https://mxxvdcmvpincdgupqrdw.supabase.co"
+   private const val SUPABASE_URL = "https://mxxvdcmvpincdgupqrdw.supabase.co"
     private const val SUPABASE_KEY = "sb_publishable__UF07QaWj3k8GfhkZZSmfQ_ctUqZv5E"
 
     val client = createSupabaseClient(
