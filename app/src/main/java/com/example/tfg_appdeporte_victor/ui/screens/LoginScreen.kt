@@ -11,22 +11,22 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.tfg_appdeporte_victor.viewmodel.AuthState
-import com.example.tfg_appdeporte_victor.viewmodel.AuthViewModel
+import com.example.tfg_appdeporte_victor.viewmodel.LoginUiState
+import com.example.tfg_appdeporte_victor.viewmodel.LoginViewModel
 
 @Composable
 fun LoginScreen(
     onLoginExitoso: () -> Unit,
     onIrARegistro: () -> Unit,
-    viewModel: AuthViewModel = viewModel()
+    viewModel: LoginViewModel = viewModel()
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    val authState by viewModel.authState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(authState) {
-        if (authState is AuthState.Success) {
+    LaunchedEffect(uiState) {
+        if (uiState is LoginUiState.Success) {
             viewModel.resetState()
             onLoginExitoso()
         }
@@ -78,9 +78,9 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (authState is AuthState.Error) {
+        if (uiState is LoginUiState.Error) {
             Text(
-                text = (authState as AuthState.Error).mensaje,
+                text = (uiState as LoginUiState.Error).mensaje,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -91,10 +91,12 @@ fun LoginScreen(
 
         Button(
             onClick = { viewModel.iniciarSesion(email, password) },
-            enabled = authState !is AuthState.Loading && email.isNotBlank() && password.isNotBlank(),
+            enabled = uiState !is LoginUiState.Loading
+                    && email.isNotBlank()
+                    && password.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (authState is AuthState.Loading) {
+            if (uiState is LoginUiState.Loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     color = MaterialTheme.colorScheme.onPrimary,

@@ -11,32 +11,68 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-
-data class EventoResumen(
-    val titulo: String,
-    val deporte: String,
-    val ubicacion: String,
-    val participantes: Int,
-    val emoji: String
-)
-
-val deportesDestacados = listOf("⚽ Fútbol", "🎾 Tenis", "🏀 Basket", "🏃 Running", "🚴 Ciclismo", "🏊 Natación")
-
-val eventosEjemplo = listOf(
-    EventoResumen("Partido de fútbol 7", "Fútbol", "Campo Municipal Norte", 8, "⚽"),
-    EventoResumen("Ruta en bici por el río", "Ciclismo", "Parque Cabecera", 4, "🚴"),
-    EventoResumen("Pádel dobles", "Pádel", "Club Deportivo Centro", 2, "🎾"),
-    EventoResumen("Running matutino", "Running", "Jardines del Turia", 6, "🏃")
-)
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.tfg_appdeporte_victor.model.EventoResumen
+import com.example.tfg_appdeporte_victor.viewmodel.HomeUiState
+import com.example.tfg_appdeporte_victor.viewmodel.HomeViewModel
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    viewModel: HomeViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    when (uiState) {
+        is HomeUiState.Loading -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        is HomeUiState.Error -> {
+            val error = uiState as HomeUiState.Error
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Error: ${error.mensaje}",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = { viewModel.cargarDatos() }) {
+                        Text("Reintentar")
+                    }
+                }
+            }
+        }
+
+        is HomeUiState.Success -> {
+            val datos = uiState as HomeUiState.Success
+            HomeContenido(
+                eventos = datos.eventos,
+                deportes = datos.deportes
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeContenido(
+    eventos: List<EventoResumen>,
+    deportes: List<String>
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -44,6 +80,7 @@ fun HomeScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
+        // Bienvenida
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -67,6 +104,7 @@ fun HomeScreen() {
             }
         }
 
+        // Deportes destacados
         item {
             Text(
                 text = "Deportes",
@@ -75,7 +113,7 @@ fun HomeScreen() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(deportesDestacados) { deporte ->
+                items(deportes) { deporte ->
                     FilterChip(
                         selected = false,
                         onClick = { },
@@ -85,6 +123,7 @@ fun HomeScreen() {
             }
         }
 
+        // Título eventos
         item {
             Text(
                 text = "Eventos cercanos",
@@ -93,7 +132,8 @@ fun HomeScreen() {
             )
         }
 
-        items(eventosEjemplo) { evento ->
+        // Lista de eventos
+        items(eventos) { evento ->
             EventoCard(evento = evento)
         }
     }
@@ -117,7 +157,10 @@ fun EventoCard(evento: EventoResumen) {
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = evento.emoji, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    text = evento.emoji,
+                    style = MaterialTheme.typography.headlineSmall
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
