@@ -3,23 +3,26 @@ package com.example.tfg_appdeporte_victor.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfg_appdeporte_victor.model.EventoResumen
+import com.example.tfg_appdeporte_victor.ui.theme.*
 import com.example.tfg_appdeporte_victor.viewmodel.HomeUiState
 import com.example.tfg_appdeporte_victor.viewmodel.HomeViewModel
 
@@ -31,184 +34,279 @@ fun HomeScreen(
 
     when (uiState) {
         is HomeUiState.Loading -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Azul)
             }
         }
-
         is HomeUiState.Error -> {
             val error = uiState as HomeUiState.Error
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "Error: ${error.mensaje}",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(error.mensaje, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.cargarDatos() }) {
                         Text("Reintentar")
                     }
                 }
             }
         }
-
         is HomeUiState.Success -> {
             val datos = uiState as HomeUiState.Success
-            HomeContenido(
-                eventos = datos.eventos,
-                deportes = datos.deportes
-            )
+            HomeContenido(eventos = datos.eventos)
         }
     }
 }
 
 @Composable
-private fun HomeContenido(
-    eventos: List<EventoResumen>,
-    deportes: List<String>
-) {
+private fun HomeContenido(eventos: List<EventoResumen>) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(vertical = 16.dp)
+            .background(GrisClaro),
+        contentPadding = PaddingValues(bottom = 16.dp)
     ) {
-        // Bienvenida
+        // Estadísticas
+        item { SeccionEstadisticas() }
+
+        // Banner hero
+        item { BannerHero() }
+
+        // Próximos eventos
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Próximos Eventos",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = GrisOscuro
+                )
+                TextButton(onClick = { }) {
                     Text(
-                        text = "¡Buenas! 👋",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "¿Qué deporte practicas hoy?",
+                        text = "Ver todos",
+                        color = Azul,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
-        }
-
-        // Deportes destacados
-        item {
-            Text(
-                text = "Deportes",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(deportes) { deporte ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { },
-                        label = { Text(deporte) }
-                    )
-                }
-            }
-        }
-
-        // Título eventos
-        item {
-            Text(
-                text = "Eventos cercanos",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
         }
 
         // Lista de eventos
         items(eventos) { evento ->
-            EventoCard(evento = evento)
+            EventoCardNuevo(evento = evento)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-fun EventoCard(evento: EventoResumen) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+private fun SeccionEstadisticas() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        EstadisticaCard(
+            icono = Icons.Filled.CalendarMonth,
+            valor = "24",
+            etiqueta = "Eventos",
+            colorIcono = IconoAzul,
+            modifier = Modifier.weight(1f)
+        )
+        EstadisticaCard(
+            icono = Icons.Filled.People,
+            valor = "156",
+            etiqueta = "Amigos",
+            colorIcono = IconoVerde,
+            modifier = Modifier.weight(1f)
+        )
+        EstadisticaCard(
+            icono = Icons.Filled.TrendingUp,
+            valor = "7d",
+            etiqueta = "Racha",
+            colorIcono = IconoNaranja,
+            modifier = Modifier.weight(1f)
+        )
+        EstadisticaCard(
+            icono = Icons.Filled.EmojiEvents,
+            valor = "12",
+            etiqueta = "Trofeos",
+            colorIcono = IconoMorado,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun EstadisticaCard(
+    icono: ImageVector,
+    valor: String,
+    etiqueta: String,
+    colorIcono: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Blanco),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(10.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colorIcono.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = evento.emoji,
-                    style = MaterialTheme.typography.headlineSmall
+                Icon(
+                    imageVector = icono,
+                    contentDescription = null,
+                    tint = colorIcono,
+                    modifier = Modifier.size(20.dp)
                 )
             }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.titleMedium,
+                color = GrisOscuro
+            )
+            Text(
+                text = etiqueta,
+                style = MaterialTheme.typography.bodySmall,
+                color = GrisTexto
+            )
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = evento.titulo,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+@Composable
+private fun BannerHero() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(Azul, AzulClaro)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(
-                        text = evento.ubicacion,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.People,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(
-                        text = "${evento.participantes} participantes",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
+            )
+            .padding(24.dp)
+    ) {
+        Column {
+            Text(
+                text = "¡Encuentra tu próximo partido!",
+                style = MaterialTheme.typography.titleLarge,
+                color = Blanco
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Únete a eventos deportivos cerca de ti",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Blanco.copy(alpha = 0.85f)
+            )
+            Spacer(Modifier.height(16.dp))
             Button(
                 onClick = { },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Blanco,
+                    contentColor = Azul
+                ),
+                shape = RoundedCornerShape(8.dp)
             ) {
-                Text("Unirse", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = "Explorar ahora",
+                    fontWeight = FontWeight.SemiBold
+                )
             }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+fun EventoCardNuevo(evento: EventoResumen) {
+    val ocupacion = if (evento.participantes > 0) {
+        // Simulamos un máximo, cuando conectemos Supabase tendremos el dato real
+        (evento.participantes.toFloat() / (evento.participantes + 2).toFloat())
+            .coerceIn(0f, 1f)
+    } else 0f
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Blanco),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = evento.titulo,
+                style = MaterialTheme.typography.titleSmall,
+                color = GrisOscuro
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Fecha y hora
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = GrisTexto
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "10 Mayo   18:00",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GrisTexto
+                    )
+                }
+                // Participantes
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.People,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = GrisTexto
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "${evento.participantes}/14",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GrisTexto
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            // Barra de progreso de ocupación
+            LinearProgressIndicator(
+                progress = { ocupacion },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = Azul,
+                trackColor = GrisBorde
+            )
         }
     }
 }
