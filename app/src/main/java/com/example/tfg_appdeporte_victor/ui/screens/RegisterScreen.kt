@@ -11,23 +11,23 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.tfg_appdeporte_victor.viewmodel.AuthState
-import com.example.tfg_appdeporte_victor.viewmodel.AuthViewModel
+import com.example.tfg_appdeporte_victor.viewmodel.RegisterUiState
+import com.example.tfg_appdeporte_victor.viewmodel.RegisterViewModel
 
 @Composable
 fun RegisterScreen(
     onRegistroExitoso: () -> Unit,
     onIrALogin: () -> Unit,
-    viewModel: AuthViewModel = viewModel()
+    viewModel: RegisterViewModel = viewModel()
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
-    val authState by viewModel.authState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(authState) {
-        if (authState is AuthState.Success) {
+    LaunchedEffect(uiState) {
+        if (uiState is RegisterUiState.Success) {
             viewModel.resetState()
             onRegistroExitoso()
         }
@@ -101,9 +101,9 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (authState is AuthState.Error) {
+        if (uiState is RegisterUiState.Error) {
             Text(
-                text = (authState as AuthState.Error).mensaje,
+                text = (uiState as RegisterUiState.Error).mensaje,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -114,13 +114,13 @@ fun RegisterScreen(
 
         Button(
             onClick = { viewModel.registrar(email, password) },
-            enabled = authState !is AuthState.Loading
+            enabled = uiState !is RegisterUiState.Loading
                     && email.isNotBlank()
                     && password.isNotBlank()
                     && password == confirmPassword,
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (authState is AuthState.Loading) {
+            if (uiState is RegisterUiState.Loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
