@@ -25,7 +25,6 @@ fun LoginScreen(
 
     val authState by viewModel.authState.collectAsStateWithLifecycle()
 
-    // Navegar cuando el login es exitoso
     LaunchedEffect(authState) {
         if (authState is AuthState.Success) {
             viewModel.resetState()
@@ -79,7 +78,6 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Mensaje de error
         if (authState is AuthState.Error) {
             Text(
                 text = (authState as AuthState.Error).mensaje,
