@@ -23,7 +23,11 @@ object Routes {
     const val ACTIVIDADES = "actividades"
     const val CREAR_EVENTO = "crear_evento"
     const val CHAT = "chat"
+    const val CHAT_CONVERSACION = "chat_conversacion/{chatId}/{chatNombre}"
     const val PERFIL = "perfil"
+
+    fun chatConversacion(chatId: String, chatNombre: String) =
+        "chat_conversacion/$chatId/$chatNombre"
 }
 
 val itemsBottomNav = listOf(
@@ -174,7 +178,20 @@ fun AppNavigation() {
                 CrearEventoScreen()
             }
             composable(Routes.CHAT) {
-                ChatScreen()
+                ChatScreen(
+                    onEntrarChat = { chatId, chatNombre ->
+                        navController.navigate(Routes.chatConversacion(chatId, chatNombre))
+                    }
+                )
+            }
+            composable(Routes.CHAT_CONVERSACION) { backStackEntry ->
+                val chatId = backStackEntry.arguments?.getString("chatId") ?: ""
+                val chatNombre = backStackEntry.arguments?.getString("chatNombre") ?: ""
+                ChatConversacionScreen(
+                    chatId = chatId,
+                    chatNombre = chatNombre,
+                    onVolver = { navController.popBackStack() }
+                )
             }
             composable(Routes.PERFIL) {
                 PerfilScreen()
