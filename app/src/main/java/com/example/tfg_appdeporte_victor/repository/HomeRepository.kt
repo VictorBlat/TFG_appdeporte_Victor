@@ -1,47 +1,55 @@
 package com.example.tfg_appdeporte_victor.repository
 
+import com.example.tfg_appdeporte_victor.data.SupabaseClient
 import com.example.tfg_appdeporte_victor.model.EventoResumen
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Modelo interno para decodificar desde Supabase
+@Serializable
+private data class EventoSupabase(
+    val id: String = "",
+    val titulo: String = "",
+    val deporte: String = "",
+    val ubicacion: String = "",
+    val fecha: String = "",
+    val hora: String = "",
+    val participantes: Int = 0,
+    @SerialName("max_participantes")
+    val maxParticipantes: Int = 10,
+    val emoji: String = "🏃",
+    val latitud: Double = 0.0,
+    val longitud: Double = 0.0
+)
 
 class HomeRepository {
 
-    // Por ahora devuelve datos de ejemplo.
-    // Cuando conectes Supabase solo cambias esta función,
-    // el ViewModel y la UI no necesitan tocarse.
+    private val client = SupabaseClient.client
+
     suspend fun obtenerEventosCercanos(): List<EventoResumen> {
-        return listOf(
+        val eventosRaw = client
+            .from("evento_actividad")
+            .select {
+                order("fecha", Order.ASCENDING)
+                limit(10)
+            }
+            .decodeList<EventoSupabase>()
+
+        return eventosRaw.map { evento ->
             EventoResumen(
-                id = "1",
-                titulo = "Partido de fútbol 7",
-                deporte = "Fútbol",
-                ubicacion = "Campo Municipal Norte",
-                participantes = 8,
-                emoji = "⚽"
-            ),
-            EventoResumen(
-                id = "2",
-                titulo = "Ruta en bici por el río",
-                deporte = "Ciclismo",
-                ubicacion = "Parque Cabecera",
-                participantes = 4,
-                emoji = "🚴"
-            ),
-            EventoResumen(
-                id = "3",
-                titulo = "Pádel dobles",
-                deporte = "Pádel",
-                ubicacion = "Club Deportivo Centro",
-                participantes = 2,
-                emoji = "🎾"
-            ),
-            EventoResumen(
-                id = "4",
-                titulo = "Running matutino",
-                deporte = "Running",
-                ubicacion = "Jardines del Turia",
-                participantes = 6,
-                emoji = "🏃"
+                id = evento.id,
+                titulo = evento.titulo,
+                deporte = evento.deporte,
+                ubicacion = evento.ubicacion,
+                fecha = evento.fecha,
+                hora = evento.hora,
+                participantes = evento.participantes,
+                maxParticipantes = evento.maxParticipantes,
+                emoji = evento.emoji.ifEmpty { obtenerEmojiDeporte(evento.deporte) }
             )
-        )
+        }
     }
 
     fun obtenerDeportesDestacados(): List<String> {
@@ -51,7 +59,22 @@ class HomeRepository {
             "🏀 Basket",
             "🏃 Running",
             "🚴 Ciclismo",
-            "🏊 Natación"
+            "🏊 Natación",
+            "🏓 Pádel"
         )
+    }
+
+    private fun obtenerEmojiDeporte(deporte: String): String {
+        return when (deporte.lowercase()) {
+            "fútbol", "futbol" -> "⚽"
+            "baloncesto", "basket" -> "🏀"
+            "tenis" -> "🎾"
+            "pádel", "padel" -> "🏓"
+            "running", "correr" -> "🏃"
+            "ciclismo", "bici" -> "🚴"
+            "natación", "natacion" -> "🏊"
+            "voleibol" -> "🏐"
+            else -> "🏃"
+        }
     }
 }

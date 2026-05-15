@@ -3,8 +3,8 @@ package com.example.tfg_appdeporte_victor.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -44,7 +44,10 @@ fun HomeScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(error.mensaje, color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = { viewModel.cargarDatos() }) {
+                    Button(
+                        onClick = { viewModel.cargarDatos() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Azul)
+                    ) {
                         Text("Reintentar")
                     }
                 }
@@ -52,13 +55,19 @@ fun HomeScreen(
         }
         is HomeUiState.Success -> {
             val datos = uiState as HomeUiState.Success
-            HomeContenido(eventos = datos.eventos)
+            HomeContenido(
+                eventos = datos.eventos,
+                deportes = datos.deportes
+            )
         }
     }
 }
 
 @Composable
-private fun HomeContenido(eventos: List<EventoResumen>) {
+private fun HomeContenido(
+    eventos: List<EventoResumen>,
+    deportes: List<String>
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -66,12 +75,12 @@ private fun HomeContenido(eventos: List<EventoResumen>) {
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
         // Estadísticas
-        item { SeccionEstadisticas() }
+        item { SeccionEstadisticas(totalEventos = eventos.size) }
 
         // Banner hero
         item { BannerHero() }
 
-        // Próximos eventos
+        // Título próximos eventos
         item {
             Row(
                 modifier = Modifier
@@ -85,27 +94,72 @@ private fun HomeContenido(eventos: List<EventoResumen>) {
                     style = MaterialTheme.typography.titleMedium,
                     color = GrisOscuro
                 )
-                TextButton(onClick = { }) {
-                    Text(
-                        text = "Ver todos",
-                        color = Azul,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                Text(
+                    text = "${eventos.size} disponibles",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Azul,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        // Lista vacía
+        if (eventos.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🏃", style = MaterialTheme.typography.displayMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "No hay eventos disponibles",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = GrisTexto
+                        )
+                    }
                 }
             }
         }
 
-        // Lista de eventos
-        items(eventos) { evento ->
+        // Eventos desde Supabase
+        items(eventos, key = { it.id }) { evento ->
             EventoCardNuevo(evento = evento)
             Spacer(Modifier.height(8.dp))
+        }
+
+        // Deportes destacados al final
+        item {
+            Text(
+                text = "Explorar deportes",
+                style = MaterialTheme.typography.titleMedium,
+                color = GrisOscuro,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                items(deportes) { deporte ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { },
+                        label = { Text(deporte) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Blanco
+                        )
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SeccionEstadisticas() {
+private fun SeccionEstadisticas(totalEventos: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -114,28 +168,28 @@ private fun SeccionEstadisticas() {
     ) {
         EstadisticaCard(
             icono = Icons.Filled.CalendarMonth,
-            valor = "24",
+            valor = "$totalEventos",
             etiqueta = "Eventos",
             colorIcono = IconoAzul,
             modifier = Modifier.weight(1f)
         )
         EstadisticaCard(
             icono = Icons.Filled.People,
-            valor = "156",
+            valor = "—",
             etiqueta = "Amigos",
             colorIcono = IconoVerde,
             modifier = Modifier.weight(1f)
         )
         EstadisticaCard(
             icono = Icons.Filled.TrendingUp,
-            valor = "7d",
+            valor = "—",
             etiqueta = "Racha",
             colorIcono = IconoNaranja,
             modifier = Modifier.weight(1f)
         )
         EstadisticaCard(
             icono = Icons.Filled.EmojiEvents,
-            valor = "12",
+            valor = "—",
             etiqueta = "Trofeos",
             colorIcono = IconoMorado,
             modifier = Modifier.weight(1f)
@@ -239,11 +293,11 @@ private fun BannerHero() {
 
 @Composable
 fun EventoCardNuevo(evento: EventoResumen) {
-    val ocupacion = if (evento.participantes > 0) {
-        // Simulamos un máximo, cuando conectemos Supabase tendremos el dato real
-        (evento.participantes.toFloat() / (evento.participantes + 2).toFloat())
-            .coerceIn(0f, 1f)
+    val ocupacion = if (evento.maxParticipantes > 0) {
+        evento.participantes.toFloat() / evento.maxParticipantes.toFloat()
     } else 0f
+
+    val lleno = evento.participantes >= evento.maxParticipantes
 
     Card(
         modifier = Modifier
@@ -257,15 +311,17 @@ fun EventoCardNuevo(evento: EventoResumen) {
             Text(
                 text = evento.titulo,
                 style = MaterialTheme.typography.titleSmall,
-                color = GrisOscuro
+                color = GrisOscuro,
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(8.dp))
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Fecha y hora
+                // Fecha y hora reales de Supabase
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.CalendarMonth,
@@ -275,38 +331,103 @@ fun EventoCardNuevo(evento: EventoResumen) {
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "10 Mayo   18:00",
+                        text = formatearFecha(evento.fecha),
                         style = MaterialTheme.typography.bodySmall,
                         color = GrisTexto
                     )
+                    if (evento.hora.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Filled.Schedule,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = GrisTexto
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = evento.hora,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrisTexto
+                        )
+                    }
                 }
-                // Participantes
+
+                // Participantes reales de Supabase
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.People,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = if (lleno) Rojo else GrisTexto
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "${evento.participantes}/${evento.maxParticipantes}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (lleno) Rojo else GrisTexto,
+                        fontWeight = if (lleno) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+
+            // Ubicación
+            if (evento.ubicacion.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.LocationOn,
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
                         tint = GrisTexto
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "${evento.participantes}/14",
+                        text = evento.ubicacion,
                         style = MaterialTheme.typography.bodySmall,
                         color = GrisTexto
                     )
                 }
             }
+
             Spacer(Modifier.height(10.dp))
-            // Barra de progreso de ocupación
+
+            // Barra de progreso de ocupación real
             LinearProgressIndicator(
-                progress = { ocupacion },
+                progress = { ocupacion.coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(5.dp)
                     .clip(RoundedCornerShape(50)),
-                color = Azul,
+                color = if (lleno) Rojo else Azul,
                 trackColor = GrisBorde
             )
+
+            // Badge lleno
+            if (lleno) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Evento completo",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Rojo,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
+    }
+}
+
+// Formatea "2026-05-20" → "20 May"
+private fun formatearFecha(fecha: String): String {
+    if (fecha.isEmpty()) return "Sin fecha"
+    return try {
+        val partes = fecha.split("-")
+        val meses = listOf(
+            "", "Ene", "Feb", "Mar", "Abr", "May", "Jun",
+            "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"
+        )
+        val mes = partes[1].toInt()
+        "${partes[2]} ${meses[mes]}"
+    } catch (e: Exception) {
+        fecha
     }
 }

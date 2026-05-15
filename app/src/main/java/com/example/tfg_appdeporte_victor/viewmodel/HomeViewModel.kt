@@ -40,7 +40,7 @@ class HomeViewModel : ViewModel() {
                 )
             } catch (e: Exception) {
                 _uiState.value = HomeUiState.Error(
-                    mensaje = e.message ?: "Error al cargar los datos"
+                    e.message ?: "Error al cargar los datos"
                 )
             }
         }

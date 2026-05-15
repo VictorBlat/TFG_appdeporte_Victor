@@ -194,7 +194,13 @@ fun AppNavigation() {
                 )
             }
             composable(Routes.PERFIL) {
-                PerfilScreen()
+                PerfilScreen(
+                    onCerrarSesion = {
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
         }
     }
