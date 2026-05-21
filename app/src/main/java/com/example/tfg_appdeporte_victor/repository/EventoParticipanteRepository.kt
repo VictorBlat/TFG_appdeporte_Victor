@@ -9,7 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 @Serializable
-private data class EventoParticipantesRaw(
+private data class EventoContador(
     val id: String = "",
     val participantes: Int = 0
 )
@@ -25,7 +25,7 @@ class EventoParticipanteRepository {
         val usuarioId = obtenerUsuarioActualId()
         if (usuarioId.isEmpty()) throw Exception("No hay sesión activa")
 
-        // 1 — Insertar participante
+        // Insertar participante
         client.from("evento_participante").insert(
             EventoParticipante(
                 eventoId = eventoId,
@@ -33,20 +33,16 @@ class EventoParticipanteRepository {
             )
         )
 
-        // 2 — Obtener participantes actuales
+        // Obtener participantes actuales
         val evento = client
             .from("evento_actividad")
-            .select {
-                filter { eq("id", eventoId) }
-            }
-            .decodeList<EventoParticipantesRaw>()
+            .select { filter { eq("id", eventoId) } }
+            .decodeList<EventoContador>()
             .firstOrNull() ?: return
 
-        // 3 — Incrementar en Supabase
+        // Incrementar
         client.from("evento_actividad").update(
-            buildJsonObject {
-                put("participantes", evento.participantes + 1)
-            }
+            buildJsonObject { put("participantes", evento.participantes + 1) }
         ) {
             filter { eq("id", eventoId) }
         }
@@ -56,7 +52,7 @@ class EventoParticipanteRepository {
         val usuarioId = obtenerUsuarioActualId()
         if (usuarioId.isEmpty()) throw Exception("No hay sesión activa")
 
-        // 1 — Eliminar participante
+        // Eliminar participante
         client.from("evento_participante").delete {
             filter {
                 eq("evento_id", eventoId)
@@ -64,20 +60,16 @@ class EventoParticipanteRepository {
             }
         }
 
-        // 2 — Obtener participantes actuales
+        // Obtener participantes actuales
         val evento = client
             .from("evento_actividad")
-            .select {
-                filter { eq("id", eventoId) }
-            }
-            .decodeList<EventoParticipantesRaw>()
+            .select { filter { eq("id", eventoId) } }
+            .decodeList<EventoContador>()
             .firstOrNull() ?: return
 
-        // 3 — Decrementar en Supabase (mínimo 0)
+        // Decrementar mínimo 0
         client.from("evento_actividad").update(
-            buildJsonObject {
-                put("participantes", maxOf(0, evento.participantes - 1))
-            }
+            buildJsonObject { put("participantes", maxOf(0, evento.participantes - 1)) }
         ) {
             filter { eq("id", eventoId) }
         }

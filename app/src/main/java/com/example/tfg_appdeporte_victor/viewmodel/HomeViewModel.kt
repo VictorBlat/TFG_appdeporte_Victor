@@ -12,6 +12,7 @@ import com.example.tfg_appdeporte_victor.repository.RachaRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.example.tfg_appdeporte_victor.repository.MisionesRepository
 
 data class HomeStats(
     val totalEventos: Int = 0,
@@ -39,6 +40,8 @@ class HomeViewModel : ViewModel() {
     private val amigosRepo = AmigosRepository()
     private val participanteRepo = EventoParticipanteRepository()
 
+    private val misionesRepo = MisionesRepository()
+
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState
 
@@ -56,7 +59,18 @@ class HomeViewModel : ViewModel() {
                 val eventos = homeRepo.obtenerEventosCercanos()
                 val deportes = homeRepo.obtenerDeportesDestacados()
                 val racha = rachaRepo.obtenerRachaActual()
+                val totalDias = rachaRepo.obtenerTotalDiasConectado()
                 val amigos = amigosRepo.obtenerAmigos()
+                val eventosParticipados = participanteRepo.obtenerTotalEventosParticipados()
+
+                // Calcular trofeos igual que TrofeosViewModel
+                val misiones = misionesRepo.obtenerProgresoMisiones(
+                    diasConectado = totalDias,
+                    eventosParticipados = eventosParticipados,
+                    totalAmigos = amigos.size,
+                    rachaActual = racha
+                )
+                val totalTrofeos = misionesRepo.calcularTotalTrofeos(misiones)
 
                 val eventosUnidos = mutableSetOf<String>()
                 eventos.forEach { evento ->
@@ -72,7 +86,7 @@ class HomeViewModel : ViewModel() {
                         totalEventos = eventos.size,
                         totalAmigos = amigos.size,
                         rachaActual = racha,
-                        totalTrofeos = 0
+                        totalTrofeos = totalTrofeos  // <- ahora real
                     ),
                     eventosUnidos = eventosUnidos
                 )

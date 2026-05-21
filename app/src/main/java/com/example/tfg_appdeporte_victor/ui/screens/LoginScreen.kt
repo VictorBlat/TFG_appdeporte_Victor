@@ -16,7 +16,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.tfg_appdeporte_victor.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,7 +70,14 @@ fun LoginScreen(
                         .background(Blanco.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🏃", fontSize = 36.sp)
+                    Image(
+                        painter = painterResource(id = R.mipmap.logo_normal_foreground),
+                        contentDescription = "SportApp Logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .width(400.dp)
+                            .height(200.dp)
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(

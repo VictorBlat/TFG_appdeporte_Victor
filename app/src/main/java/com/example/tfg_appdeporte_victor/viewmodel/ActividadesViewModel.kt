@@ -4,13 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tfg_appdeporte_victor.model.EventoActividad
 import com.example.tfg_appdeporte_victor.repository.ActividadesRepository
+import com.example.tfg_appdeporte_victor.repository.EventoParticipanteRepository
+import io.github.jan.supabase.auth.auth
+import com.example.tfg_appdeporte_victor.data.SupabaseClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 sealed class ActividadesUiState {
     object Loading : ActividadesUiState()
-    data class Success(val eventos: List<EventoActividad>) : ActividadesUiState()
+    data class Success(
+        val eventos: List<EventoActividad>,
+        val eventosUnidos: Set<String>
+    ) : ActividadesUiState()
     data class Error(val mensaje: String) : ActividadesUiState()
 }
 
@@ -19,11 +25,13 @@ sealed class FiltroActividad {
     data class PorDeporte(val deporte: String) : FiltroActividad()
     data class PorUbicacion(val ubicacion: String) : FiltroActividad()
     data class PorFecha(val fecha: String) : FiltroActividad()
+    data class PorMaxParticipantes(val max: Int) : FiltroActividad()
 }
 
 class ActividadesViewModel : ViewModel() {
 
     private val repository = ActividadesRepository()
+    private val participanteRepo = EventoParticipanteRepository()
 
     private val _uiState = MutableStateFlow<ActividadesUiState>(ActividadesUiState.Loading)
     val uiState: StateFlow<ActividadesUiState> = _uiState
@@ -51,8 +59,22 @@ class ActividadesViewModel : ViewModel() {
                         repository.obtenerEventosPorUbicacion(filtro.ubicacion)
                     is FiltroActividad.PorFecha ->
                         repository.obtenerEventosPorFecha(filtro.fecha)
+                    is FiltroActividad.PorMaxParticipantes ->
+                        repository.obtenerEventosPorMaxParticipantes(filtro.max)
                 }
-                _uiState.value = ActividadesUiState.Success(eventos)
+
+                // Comprobar eventos unidos
+                val eventosUnidos = mutableSetOf<String>()
+                eventos.forEach { evento ->
+                    if (participanteRepo.estaUnido(evento.id)) {
+                        eventosUnidos.add(evento.id)
+                    }
+                }
+
+                _uiState.value = ActividadesUiState.Success(
+                    eventos = eventos,
+                    eventosUnidos = eventosUnidos
+                )
             } catch (e: Exception) {
                 _uiState.value = ActividadesUiState.Error(
                     e.message ?: "Error al cargar actividades"
@@ -85,6 +107,11 @@ class ActividadesViewModel : ViewModel() {
         cargarEventos()
     }
 
+    fun aplicarFiltroPorParticipantes(max: Int) {
+        _filtroActual.value = FiltroActividad.PorMaxParticipantes(max)
+        cargarEventos()
+    }
+
     fun limpiarFiltros() {
         _filtroActual.value = FiltroActividad.Ninguno
         cargarEventos()
@@ -92,5 +119,23 @@ class ActividadesViewModel : ViewModel() {
 
     fun toggleVista() {
         _mostrarMapa.value = !_mostrarMapa.value
+    }
+
+    fun unirseEvento(eventoId: String) {
+        viewModelScope.launch {
+            try {
+                participanteRepo.unirseEvento(eventoId)
+                cargarEventos()
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun salirEvento(eventoId: String) {
+        viewModelScope.launch {
+            try {
+                participanteRepo.salirEvento(eventoId)
+                cargarEventos()
+            } catch (_: Exception) {}
+        }
     }
 }

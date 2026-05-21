@@ -1,11 +1,13 @@
 package com.example.tfg_appdeporte_victor.ui.screens
 
-import android.content.Context
+import android.app.DatePickerDialog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -14,9 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -30,14 +34,54 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import java.util.Calendar
+
+// Colores por deporte
+fun colorParaDeporte(deporte: String): Color {
+    return when (deporte.lowercase().trim()) {
+        "fútbol", "futbol" -> Color(0xFF22C55E)
+        "baloncesto", "basket" -> Color(0xFFED7D2A)
+        "tenis" -> Color(0xFFEAB308)
+        "pádel", "padel" -> Color(0xFF4475B2)
+        "running", "correr" -> Color(0xFFE2257D)
+        "ciclismo", "bici" -> Color(0xFF8B5CF6)
+        "natación", "natacion" -> Color(0xFF06B6D4)
+        "voleibol" -> Color(0xFFEF4444)
+        else -> Color(0xFF6DB467)
+    }
+}
+
+fun emojiParaDeporte(deporte: String): String {
+    return when (deporte.lowercase().trim()) {
+        "fútbol", "futbol" -> "⚽"
+        "baloncesto", "basket" -> "🏀"
+        "tenis" -> "🎾"
+        "pádel", "padel" -> "🏓"
+        "running", "correr" -> "🏃"
+        "ciclismo", "bici" -> "🚴"
+        "natación", "natacion" -> "🏊"
+        "voleibol" -> "🏐"
+        else -> "🏃"
+    }
+}
 
 val deportesDisponibles = listOf(
     "Todos", "Fútbol", "Baloncesto", "Tenis",
-    "Pádel", "Running", "Ciclismo", "Natación"
+    "Pádel", "Running", "Ciclismo", "Natación", "Voleibol"
 )
 
+val opcionesParticipantes = listOf(
+    "Cualquiera" to 9999,
+    "Hasta 5" to 5,
+    "Hasta 10" to 10,
+    "Hasta 15" to 15,
+    "Hasta 20" to 20
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActividadesScreen(
+    deporteInicial: String = "",
     viewModel: ActividadesViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -47,13 +91,41 @@ fun ActividadesScreen(
     var textoBusquedaUbicacion by remember { mutableStateOf("") }
     var mostrarDialogoFecha by remember { mutableStateOf(false) }
     var fechaSeleccionada by remember { mutableStateOf("") }
+    var mostrarFiltroParticipantes by remember { mutableStateOf(false) }
+    var eventoSeleccionado by remember { mutableStateOf<EventoActividad?>(null) }
+
+    // Aplicar filtro inicial si viene de HomeScreen
+    LaunchedEffect(deporteInicial) {
+        if (deporteInicial.isNotEmpty()) {
+            viewModel.aplicarFiltroPorDeporte(deporteInicial)
+        }
+    }
+
+    // Sheet de detalle del evento
+    if (eventoSeleccionado != null) {
+        DetalleEventoSheet(
+            evento = eventoSeleccionado!!,
+            yaUnido = if (uiState is ActividadesUiState.Success)
+                eventoSeleccionado!!.id in (uiState as ActividadesUiState.Success).eventosUnidos
+            else false,
+            onUnirse = {
+                viewModel.unirseEvento(eventoSeleccionado!!.id)
+                eventoSeleccionado = null
+            },
+            onSalir = {
+                viewModel.salirEvento(eventoSeleccionado!!.id)
+                eventoSeleccionado = null
+            },
+            onCerrar = { eventoSeleccionado = null }
+        )
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(GrisClaro)
     ) {
-
+        // Barra de búsqueda por ubicación
         OutlinedTextField(
             value = textoBusquedaUbicacion,
             onValueChange = {
@@ -85,7 +157,7 @@ fun ActividadesScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
-
+        // Filtros por deporte
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -95,19 +167,25 @@ fun ActividadesScreen(
                 val seleccionado = (deporte == "Todos" && filtroActual is FiltroActividad.Ninguno) ||
                         (filtroActual is FiltroActividad.PorDeporte &&
                                 (filtroActual as FiltroActividad.PorDeporte).deporte == deporte)
+
+                val colorDeporte = if (deporte == "Todos") Azul
+                else colorParaDeporte(deporte)
+
                 FilterChip(
                     selected = seleccionado,
                     onClick = { viewModel.aplicarFiltroPorDeporte(deporte) },
                     label = { Text(deporte) },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Azul,
-                        selectedLabelColor = Blanco
+                        selectedContainerColor = colorDeporte,
+                        selectedLabelColor = Blanco,
+                        containerColor = colorDeporte.copy(alpha = 0.1f),
+                        labelColor = colorDeporte
                     )
                 )
             }
         }
 
-
+        // Fila: fecha + filtro participantes + toggle vista
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,26 +193,53 @@ fun ActividadesScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(
-                onClick = { mostrarDialogoFecha = true },
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    Icons.Filled.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = Azul
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = if (fechaSeleccionada.isEmpty()) "Fecha" else fechaSeleccionada,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Azul
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Filtro fecha
+                OutlinedButton(
+                    onClick = { mostrarDialogoFecha = true },
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        null,
+                        modifier = Modifier.size(14.dp),
+                        tint = Azul
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (fechaSeleccionada.isEmpty()) "Fecha" else fechaSeleccionada,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Azul
+                    )
+                }
+
+                // Filtro participantes
+                OutlinedButton(
+                    onClick = { mostrarFiltroParticipantes = true },
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = if (filtroActual is FiltroActividad.PorMaxParticipantes)
+                            Magenta else Azul
+                    )
+                ) {
+                    Icon(
+                        Icons.Filled.People,
+                        null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = if (filtroActual is FiltroActividad.PorMaxParticipantes)
+                            "Hasta ${(filtroActual as FiltroActividad.PorMaxParticipantes).max}"
+                        else "Personas",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
 
-
+            // Toggle Lista / Mapa
             Row {
                 IconButton(onClick = { if (mostrarMapa) viewModel.toggleVista() }) {
                     Icon(
@@ -153,7 +258,7 @@ fun ActividadesScreen(
             }
         }
 
-
+        // Indicador filtros activos
         if (filtroActual !is FiltroActividad.Ninguno) {
             Row(
                 modifier = Modifier
@@ -162,7 +267,7 @@ fun ActividadesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Filtros activos",
+                    "Filtros activos",
                     style = MaterialTheme.typography.labelSmall,
                     color = Azul
                 )
@@ -175,23 +280,18 @@ fun ActividadesScreen(
                     },
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Text(
-                        "Limpiar",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Azul
-                    )
+                    Text("Limpiar", style = MaterialTheme.typography.labelSmall, color = Magenta)
                 }
             }
         }
 
-        // Contenido principal
+        // Contenido
         when (uiState) {
             is ActividadesUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Azul)
                 }
             }
-
             is ActividadesUiState.Error -> {
                 val error = uiState as ActividadesUiState.Error
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -201,17 +301,14 @@ fun ActividadesScreen(
                         Button(
                             onClick = { viewModel.cargarEventos() },
                             colors = ButtonDefaults.buttonColors(containerColor = Azul)
-                        ) {
-                            Text("Reintentar")
-                        }
+                        ) { Text("Reintentar") }
                     }
                 }
             }
-
             is ActividadesUiState.Success -> {
-                val eventos = (uiState as ActividadesUiState.Success).eventos
+                val datos = uiState as ActividadesUiState.Success
 
-                if (eventos.isEmpty()) {
+                if (datos.eventos.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("🏃", style = MaterialTheme.typography.displayMedium)
@@ -229,15 +326,94 @@ fun ActividadesScreen(
                         }
                     }
                 } else if (mostrarMapa) {
-                    MapaOSM(eventos = eventos)
+                    MapaOSM(eventos = datos.eventos)
                 } else {
-                    ListaActividades(eventos = eventos)
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(datos.eventos, key = { it.id }) { evento ->
+                            EventoActividadCard(
+                                evento = evento,
+                                yaUnido = evento.id in datos.eventosUnidos,
+                                onUnirse = { viewModel.unirseEvento(evento.id) },
+                                onSalir = { viewModel.salirEvento(evento.id) },
+                                onVerDetalle = { eventoSeleccionado = evento }
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
-    // Diálogo fecha
+    // Diálogo filtro por participantes
+    if (mostrarFiltroParticipantes) {
+        AlertDialog(
+            onDismissRequest = { mostrarFiltroParticipantes = false },
+            title = {
+                Text(
+                    "Filtrar por personas",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    opcionesParticipantes.forEach { (etiqueta, valor) ->
+                        val seleccionado = (valor == 9999 && filtroActual is FiltroActividad.Ninguno) ||
+                                (filtroActual is FiltroActividad.PorMaxParticipantes &&
+                                        (filtroActual as FiltroActividad.PorMaxParticipantes).max == valor)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (seleccionado) AzulContainer else GrisClaro)
+                                .clickable {
+                                    if (valor == 9999) viewModel.limpiarFiltros()
+                                    else viewModel.aplicarFiltroPorParticipantes(valor)
+                                    mostrarFiltroParticipantes = false
+                                }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Filled.People,
+                                    null,
+                                    tint = if (seleccionado) Azul else GrisTexto,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    etiqueta,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (seleccionado) Azul else GrisOscuro,
+                                    fontWeight = if (seleccionado) FontWeight.SemiBold
+                                    else FontWeight.Normal
+                                )
+                            }
+                            if (seleccionado) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    null,
+                                    tint = Azul,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { mostrarFiltroParticipantes = false }) {
+                    Text("Cerrar", color = GrisTexto)
+                }
+            }
+        )
+    }
+
+    // Diálogo filtro por fecha
     if (mostrarDialogoFecha) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoFecha = false },
@@ -259,30 +435,480 @@ fun ActividadesScreen(
                 TextButton(onClick = {
                     viewModel.aplicarFiltroPorFecha(fechaSeleccionada)
                     mostrarDialogoFecha = false
-                }) {
-                    Text("Aplicar", color = Azul)
-                }
+                }) { Text("Aplicar", color = Azul) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     fechaSeleccionada = ""
                     mostrarDialogoFecha = false
-                }) {
-                    Text("Cancelar", color = GrisTexto)
-                }
+                }) { Text("Cancelar", color = GrisTexto) }
             }
         )
     }
 }
 
+// Card del evento con colores por deporte
 @Composable
-private fun ListaActividades(eventos: List<EventoActividad>) {
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+private fun EventoActividadCard(
+    evento: EventoActividad,
+    yaUnido: Boolean,
+    onUnirse: () -> Unit,
+    onSalir: () -> Unit,
+    onVerDetalle: () -> Unit
+) {
+    val lleno = evento.participantes >= evento.maxParticipantes
+    val ocupacion = if (evento.maxParticipantes > 0)
+        evento.participantes.toFloat() / evento.maxParticipantes.toFloat()
+    else 0f
+    val colorDeporte = colorParaDeporte(evento.deporte)
+    val emoji = evento.emoji.ifEmpty { emojiParaDeporte(evento.deporte) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onVerDetalle() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (lleno) RojoClaro else Blanco
+        ),
+        elevation = CardDefaults.cardElevation(1.dp)
     ) {
-        items(eventos, key = { it.id }) { evento ->
-            EventoActividadCard(evento = evento)
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Icono con color del deporte
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colorDeporte.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(emoji, fontSize = 22.sp)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            evento.titulo,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (lleno) Rojo else GrisOscuro,
+                            fontWeight = FontWeight.Bold
+                        )
+                        // Badge deporte con su color
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = colorDeporte.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                evento.deporte,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorDeporte,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                // Badge participantes
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (lleno) Rojo else AzulContainer
+                ) {
+                    Text(
+                        "${evento.participantes}/${evento.maxParticipantes}",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (lleno) Blanco else Azul,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // Fecha, hora y ubicación
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        null,
+                        modifier = Modifier.size(13.dp),
+                        tint = GrisTexto
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        evento.fecha.ifEmpty { "Sin fecha" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GrisTexto
+                    )
+                    if (evento.hora.isNotEmpty()) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            Icons.Filled.Schedule,
+                            null,
+                            modifier = Modifier.size(13.dp),
+                            tint = GrisTexto
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            evento.hora,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrisTexto
+                        )
+                    }
+                }
+                if (evento.ubicacion.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.LocationOn,
+                            null,
+                            modifier = Modifier.size(13.dp),
+                            tint = GrisTexto
+                        )
+                        Text(
+                            evento.ubicacion,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrisTexto
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Barra de progreso con color del deporte o rojo si lleno
+            LinearProgressIndicator(
+                progress = { ocupacion.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = if (lleno) Rojo else colorDeporte,
+                trackColor = GrisBorde
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            // Botones
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Botón ver detalle
+                OutlinedButton(
+                    onClick = onVerDetalle,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.Info,
+                        null,
+                        modifier = Modifier.size(14.dp),
+                        tint = Azul
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "Detalle",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Azul
+                    )
+                }
+
+                // Botón unirse / desapuntarse
+                if (yaUnido) {
+                    OutlinedButton(
+                        onClick = onSalir,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Rojo)
+                    ) {
+                        Icon(
+                            Icons.Filled.ExitToApp,
+                            null,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "Salir",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onUnirse,
+                        enabled = !lleno,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorDeporte,
+                            disabledContainerColor = GrisBorde
+                        )
+                    ) {
+                        Text(
+                            if (lleno) "Completo" else "Unirse",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (lleno) GrisTexto else Blanco
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Sheet de detalle del evento
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetalleEventoSheet(
+    evento: EventoActividad,
+    yaUnido: Boolean,
+    onUnirse: () -> Unit,
+    onSalir: () -> Unit,
+    onCerrar: () -> Unit
+) {
+    val lleno = evento.participantes >= evento.maxParticipantes
+    val colorDeporte = colorParaDeporte(evento.deporte)
+    val emoji = evento.emoji.ifEmpty { emojiParaDeporte(evento.deporte) }
+    val ocupacion = if (evento.maxParticipantes > 0)
+        evento.participantes.toFloat() / evento.maxParticipantes.toFloat()
+    else 0f
+
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        modifier = Modifier.fillMaxWidth(),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colorDeporte.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(emoji, fontSize = 24.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        evento.titulo,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = GrisOscuro
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = colorDeporte.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            evento.deporte,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorDeporte,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+                // Creador
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(AzulContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            evento.nombreCreador.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                            fontWeight = FontWeight.Bold,
+                            color = Azul,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            "Organizado por",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GrisTexto
+                        )
+                        Text(
+                            evento.nombreCreador.ifEmpty { "Usuario" },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GrisOscuro
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = GrisBorde)
+
+                // Fecha y hora
+                InfoFila(
+                    icono = Icons.Filled.CalendarMonth,
+                    etiqueta = "Fecha",
+                    valor = "${evento.fecha.ifEmpty { "Sin fecha" }}  ${evento.hora}"
+                )
+
+                // Ubicación
+                InfoFila(
+                    icono = Icons.Filled.LocationOn,
+                    etiqueta = "Ubicación",
+                    valor = evento.ubicacion.ifEmpty { "Sin ubicación" }
+                )
+
+                // Participantes + barra
+                InfoFila(
+                    icono = Icons.Filled.People,
+                    etiqueta = "Participantes",
+                    valor = "${evento.participantes} de ${evento.maxParticipantes}"
+                )
+                LinearProgressIndicator(
+                    progress = { ocupacion.coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = if (lleno) Rojo else colorDeporte,
+                    trackColor = GrisBorde
+                )
+
+                // Descripción
+                if (evento.descripcion.isNotEmpty()) {
+                    HorizontalDivider(color = GrisBorde)
+                    Text(
+                        "Descripción",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GrisTexto
+                    )
+                    Text(
+                        evento.descripcion,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GrisOscuro
+                    )
+                }
+
+                // Estado
+                if (lleno) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = RojoClaro,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.Block,
+                                null,
+                                tint = Rojo,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Este evento está completo",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Rojo,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                } else if (yaUnido) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = VerdeContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                null,
+                                tint = Verde,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Ya estás apuntado a este evento",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VerdeOscuro,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (yaUnido) {
+                Button(
+                    onClick = onSalir,
+                    colors = ButtonDefaults.buttonColors(containerColor = Rojo),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Desapuntarme", color = Blanco)
+                }
+            } else if (!lleno) {
+                Button(
+                    onClick = onUnirse,
+                    colors = ButtonDefaults.buttonColors(containerColor = colorDeporte),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Unirse al evento", color = Blanco)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCerrar) {
+                Text("Cerrar", color = GrisTexto)
+            }
+        }
+    )
+}
+
+@Composable
+private fun InfoFila(
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    etiqueta: String,
+    valor: String
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            icono,
+            null,
+            tint = Azul,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(
+                etiqueta,
+                style = MaterialTheme.typography.labelSmall,
+                color = GrisTexto
+            )
+            Text(
+                valor,
+                style = MaterialTheme.typography.bodyMedium,
+                color = GrisOscuro
+            )
         }
     }
 }
@@ -290,19 +916,15 @@ private fun ListaActividades(eventos: List<EventoActividad>) {
 @Composable
 private fun MapaOSM(eventos: List<EventoActividad>) {
     val context = LocalContext.current
-
-
     LaunchedEffect(Unit) {
         Configuration.getInstance().userAgentValue = context.packageName
     }
-
     AndroidView(
         factory = { ctx ->
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
                 controller.setZoom(13.0)
-
                 controller.setCenter(GeoPoint(39.4699, -0.3763))
             }
         },
@@ -323,140 +945,4 @@ private fun MapaOSM(eventos: List<EventoActividad>) {
         },
         modifier = Modifier.fillMaxSize()
     )
-}
-
-@Composable
-private fun EventoActividadCard(evento: EventoActividad) {
-    val ocupacion = if (evento.maxParticipantes > 0) {
-        evento.participantes.toFloat() / evento.maxParticipantes.toFloat()
-    } else 0f
-
-    val lleno = evento.participantes >= evento.maxParticipantes
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Blanco),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(AzulContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = evento.emoji.ifEmpty { "🏃" },
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = evento.titulo,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = GrisOscuro
-                        )
-                        Text(
-                            text = evento.deporte,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Azul,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (lleno) RojoClaro else AzulContainer
-                ) {
-                    Text(
-                        text = if (lleno) "Lleno" else "${evento.participantes}/${evento.maxParticipantes}",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (lleno) Rojo else Azul,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.CalendarMonth,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = GrisTexto
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = evento.fecha.ifEmpty { "Sin fecha" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = GrisTexto
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = GrisTexto
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = evento.ubicacion.ifEmpty { "Sin ubicación" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = GrisTexto
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-
-            LinearProgressIndicator(
-                progress = { ocupacion.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(50)),
-                color = if (lleno) Rojo else Azul,
-                trackColor = GrisBorde
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-
-            Button(
-                onClick = { },
-                enabled = !lleno,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Azul,
-                    disabledContainerColor = GrisBorde
-                )
-            ) {
-                Text(
-                    text = if (lleno) "Evento completo" else "Unirse al evento",
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-    }
 }

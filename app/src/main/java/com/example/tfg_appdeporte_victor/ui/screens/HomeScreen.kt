@@ -34,6 +34,7 @@ import com.example.tfg_appdeporte_victor.viewmodel.HomeViewModel
 @Composable
 fun HomeScreen(
     onIrAActividades: () -> Unit = {},
+    onIrAActividadesFiltradas: (String) -> Unit = {},
     onIrAAmigos: () -> Unit = {},
     onIrARacha: () -> Unit = {},
     onIrATrofeos: () -> Unit = {},
@@ -68,6 +69,7 @@ fun HomeScreen(
                 stats = datos.stats,
                 eventosUnidos = datos.eventosUnidos,
                 onIrAActividades = onIrAActividades,
+                onIrAActividadesFiltradas = onIrAActividadesFiltradas,
                 onIrAAmigos = onIrAAmigos,
                 onIrARacha = onIrARacha,
                 onIrATrofeos = onIrATrofeos,
@@ -85,6 +87,7 @@ private fun HomeContenido(
     stats: HomeStats,
     eventosUnidos: Set<String>,
     onIrAActividades: () -> Unit,
+    onIrAActividadesFiltradas: (String) -> Unit,
     onIrAAmigos: () -> Unit,
     onIrARacha: () -> Unit,
     onIrATrofeos: () -> Unit,
@@ -180,9 +183,10 @@ private fun HomeContenido(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 items(deportes) { deporte ->
+                    val nombreDeporte = deporte.substringAfter(" ")
                     FilterChip(
                         selected = false,
-                        onClick = onIrAActividades,
+                        onClick = { onIrAActividadesFiltradas(nombreDeporte) },
                         label = { Text(deporte) },
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = Blanco
@@ -442,7 +446,7 @@ fun EventoCardNuevo(
             )
 
             Spacer(Modifier.height(10.dp))
-            
+
             if (yaUnido) {
                 Row(
                     modifier = Modifier

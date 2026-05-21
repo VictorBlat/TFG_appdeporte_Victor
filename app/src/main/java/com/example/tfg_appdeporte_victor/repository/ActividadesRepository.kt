@@ -11,7 +11,7 @@ class ActividadesRepository {
 
     suspend fun obtenerEventos(): List<EventoActividad> {
         return client
-            .from("evento_actividad")
+            .from("evento_con_creador")
             .select {
                 order("fecha", Order.ASCENDING)
             }
@@ -20,7 +20,7 @@ class ActividadesRepository {
 
     suspend fun obtenerEventosPorDeporte(deporte: String): List<EventoActividad> {
         return client
-            .from("evento_actividad")
+            .from("evento_con_creador")
             .select {
                 filter { eq("deporte", deporte) }
                 order("fecha", Order.ASCENDING)
@@ -30,7 +30,7 @@ class ActividadesRepository {
 
     suspend fun obtenerEventosPorUbicacion(ubicacion: String): List<EventoActividad> {
         return client
-            .from("evento_actividad")
+            .from("evento_con_creador")
             .select {
                 filter { ilike("ubicacion", "%$ubicacion%") }
             }
@@ -39,9 +39,19 @@ class ActividadesRepository {
 
     suspend fun obtenerEventosPorFecha(fecha: String): List<EventoActividad> {
         return client
-            .from("evento_actividad")
+            .from("evento_con_creador")
             .select {
                 filter { eq("fecha", fecha) }
+            }
+            .decodeList<EventoActividad>()
+    }
+
+    suspend fun obtenerEventosPorMaxParticipantes(max: Int): List<EventoActividad> {
+        return client
+            .from("evento_con_creador")
+            .select {
+                filter { lte("max_participantes", max) }
+                order("max_participantes", Order.ASCENDING)
             }
             .decodeList<EventoActividad>()
     }

@@ -60,7 +60,7 @@ class PerfilViewModel : ViewModel() {
 
                 if (perfil != null) {
                     _nombre.value = perfil.nombre
-                    _ubicacion.value = perfil.ubicacion
+                    _ubicacion.value = perfil.ubicacion ?: ""
                     _uiState.value = PerfilUiState.Success(
                         perfil = perfil,
                         deportes = deportes,
@@ -87,7 +87,7 @@ class PerfilViewModel : ViewModel() {
             val estadoActual = _uiState.value
             if (estadoActual is PerfilUiState.Success) {
                 _nombre.value = estadoActual.perfil.nombre
-                _ubicacion.value = estadoActual.perfil.ubicacion
+                _ubicacion.value = estadoActual.perfil.ubicacion ?: ""
             }
         }
     }

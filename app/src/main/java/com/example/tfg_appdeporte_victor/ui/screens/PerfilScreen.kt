@@ -122,7 +122,7 @@ fun PerfilScreen(
                                 color = Blanco.copy(alpha = 0.8f)
                             )
 
-                            if (datos.perfil.ubicacion.isNotEmpty()) {
+                            if (!datos.perfil.ubicacion.isNullOrEmpty()) {
                                 Spacer(Modifier.height(4.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
@@ -132,7 +132,7 @@ fun PerfilScreen(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = datos.perfil.ubicacion,
+                                        text = datos.perfil.ubicacion ?: "",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Blanco.copy(alpha = 0.8f)
                                     )

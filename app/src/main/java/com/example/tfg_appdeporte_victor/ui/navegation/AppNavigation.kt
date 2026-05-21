@@ -11,13 +11,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.tfg_appdeporte_victor.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ object Routes {
     const val REGISTER = "register"
     const val HOME = "home"
     const val ACTIVIDADES = "actividades"
+    const val ACTIVIDADES_FILTRADO = "actividades/{deporte}"
     const val CREAR_EVENTO = "crear_evento"
     const val CHAT = "chat"
     const val CHAT_CONVERSACION = "chat_conversacion/{chatId}/{chatNombre}"
@@ -50,6 +52,8 @@ object Routes {
 
     fun chatConversacion(chatId: String, chatNombre: String) =
         "chat_conversacion/$chatId/$chatNombre"
+
+    fun actividadesFiltradas(deporte: String) = "actividades/$deporte"
 }
 
 val itemsBottomNav = listOf(
@@ -91,20 +95,30 @@ fun AppNavigation() {
             if (mostrarMenu) {
                 TopAppBar(
                     title = {
-                        Text(
-                            text = when (rutaActual) {
-                                Routes.HOME -> "SportApp"
-                                Routes.ACTIVIDADES -> "Actividades"
-                                Routes.CREAR_EVENTO -> "Nuevo Evento"
-                                Routes.CHAT -> "Mensajes"
-                                Routes.PERFIL -> "Mi Perfil"
-                                Routes.AMIGOS -> "Amigos"
-                                Routes.RACHA -> "Mi Racha"
-                                Routes.TROFEOS -> "Trofeos"
-                                else -> ""
-                            },
-                            fontWeight = FontWeight.Bold
-                        )
+                        when (rutaActual) {
+                            Routes.HOME -> {
+                                Image(
+                                    painter = painterResource(id = R.mipmap.logo_normal_foreground),
+                                    contentDescription = "SportApp",
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .wrapContentWidth()
+                                )
+                            }
+                            else -> Text(
+                                text = when (rutaActual) {
+                                    Routes.ACTIVIDADES -> "Actividades"
+                                    Routes.CREAR_EVENTO -> "Nuevo Evento"
+                                    Routes.CHAT -> "Mensajes"
+                                    Routes.PERFIL -> "Mi Perfil"
+                                    Routes.AMIGOS -> "Amigos"
+                                    Routes.RACHA -> "Mi Racha"
+                                    Routes.TROFEOS -> "Trofeos"
+                                    else -> ""
+                                },
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     },
                     navigationIcon = {
                         // Botón atrás para pantallas secundarias
@@ -231,6 +245,9 @@ fun AppNavigation() {
                 composable(Routes.HOME) {
                     HomeScreen(
                         onIrAActividades = { navController.navigate(Routes.ACTIVIDADES) },
+                        onIrAActividadesFiltradas = { deporte ->
+                            navController.navigate(Routes.actividadesFiltradas(deporte))
+                        },
                         onIrAAmigos = { navController.navigate(Routes.AMIGOS) },
                         onIrARacha = { navController.navigate(Routes.RACHA) },
                         onIrATrofeos = { navController.navigate(Routes.TROFEOS) }
@@ -238,6 +255,10 @@ fun AppNavigation() {
                 }
                 composable(Routes.ACTIVIDADES) {
                     ActividadesScreen()
+                }
+                composable(Routes.ACTIVIDADES_FILTRADO) { backStackEntry ->
+                    val deporte = backStackEntry.arguments?.getString("deporte") ?: ""
+                    ActividadesScreen(deporteInicial = deporte)
                 }
                 composable(Routes.CREAR_EVENTO) {
                     CrearEventoScreen(
