@@ -42,6 +42,14 @@ class ActividadesViewModel : ViewModel() {
     private val _mostrarMapa = MutableStateFlow(false)
     val mostrarMapa: StateFlow<Boolean> = _mostrarMapa
 
+    // Estado para mensajes de feedback al usuario (null = sin mensaje)
+    private val _mensajeAccion = MutableStateFlow<String?>(null)
+    val mensajeAccion: StateFlow<String?> = _mensajeAccion
+
+    // Estado para indicar que una acción de unirse/salir está en progreso
+    private val _cargandoAccion = MutableStateFlow<String?>(null) // eventoId en proceso
+    val cargandoAccion: StateFlow<String?> = _cargandoAccion
+
     init {
         cargarEventos()
     }
@@ -121,21 +129,52 @@ class ActividadesViewModel : ViewModel() {
         _mostrarMapa.value = !_mostrarMapa.value
     }
 
+    fun limpiarMensaje() {
+        _mensajeAccion.value = null
+    }
+
     fun unirseEvento(eventoId: String) {
         viewModelScope.launch {
+            _cargandoAccion.value = eventoId
             try {
                 participanteRepo.unirseEvento(eventoId)
+                _mensajeAccion.value = "✅ ¡Te has unido al evento!"
                 cargarEventos()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                val mensaje = when {
+                    e.message?.contains("duplicate") == true ||
+                            e.message?.contains("unique") == true ->
+                        "Ya estás apuntado a este evento"
+                    e.message?.contains("sesión") == true ||
+                            e.message?.contains("auth") == true ->
+                        "Debes iniciar sesión para unirte"
+                    else -> "No se pudo unir al evento: ${e.message}"
+                }
+                _mensajeAccion.value = "❌ $mensaje"
+            } finally {
+                _cargandoAccion.value = null
+            }
         }
     }
 
     fun salirEvento(eventoId: String) {
         viewModelScope.launch {
+            _cargandoAccion.value = eventoId
             try {
                 participanteRepo.salirEvento(eventoId)
+                _mensajeAccion.value = "👋 Has salido del evento"
                 cargarEventos()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                val mensaje = when {
+                    e.message?.contains("sesión") == true ||
+                            e.message?.contains("auth") == true ->
+                        "Debes iniciar sesión"
+                    else -> "No se pudo salir del evento: ${e.message}"
+                }
+                _mensajeAccion.value = "❌ $mensaje"
+            } finally {
+                _cargandoAccion.value = null
+            }
         }
     }
 }
