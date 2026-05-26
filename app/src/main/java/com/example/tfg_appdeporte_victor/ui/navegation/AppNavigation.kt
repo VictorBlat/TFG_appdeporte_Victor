@@ -102,7 +102,7 @@ fun AppNavigation() {
                             Routes.HOME -> {
                                 Box(
                                     modifier = Modifier
-                                        .size(140.dp)
+                                        .size(64.dp)
                                         .clip(RoundedCornerShape(28.dp))
                                         .background(Blanco.copy(alpha = 0.2f)),
                                     contentAlignment = Alignment.Center
@@ -112,7 +112,7 @@ fun AppNavigation() {
                                         contentDescription = "SportApp Logo",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
-                                            .size(280.dp)
+                                            .size(360.dp)
                                     )
                                 }
                             }
