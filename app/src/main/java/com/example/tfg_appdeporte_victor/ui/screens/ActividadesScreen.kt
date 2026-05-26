@@ -30,6 +30,8 @@ import com.example.tfg_appdeporte_victor.viewmodel.ActividadesUiState
 import com.example.tfg_appdeporte_victor.viewmodel.ActividadesViewModel
 import com.example.tfg_appdeporte_victor.viewmodel.FiltroActividad
 import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -97,6 +99,7 @@ fun ActividadesScreen(
     var fechaSeleccionada by remember { mutableStateOf("") }
     var mostrarFiltroParticipantes by remember { mutableStateOf(false) }
     var eventoSeleccionado by remember { mutableStateOf<EventoActividad?>(null) }
+    var mostrarMenuFiltro by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -160,7 +163,50 @@ fun ActividadesScreen(
                 },
                 placeholder = { Text("Buscar por ubicación...") },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = null, tint = Azul)
+                    Box {
+                        IconButton(onClick = { mostrarMenuFiltro = true }) {
+                            Icon(Icons.Filled.Search, contentDescription = "Filtros rápidos", tint = Azul)
+                        }
+                        DropdownMenu(
+                            expanded = mostrarMenuFiltro,
+                            onDismissRequest = { mostrarMenuFiltro = false }
+                        ) {
+                            Text(
+                                "  Filtrar por personas",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = GrisTexto,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                            opcionesParticipantes.forEach { (etiqueta, valor) ->
+                                val sel = (valor == 9999 && filtroActual is FiltroActividad.Ninguno) ||
+                                        (filtroActual is FiltroActividad.PorMaxParticipantes &&
+                                                (filtroActual as FiltroActividad.PorMaxParticipantes).max == valor)
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Filled.People, null,
+                                                modifier = Modifier.size(14.dp),
+                                                tint = if (sel) Azul else GrisTexto)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(etiqueta,
+                                                color = if (sel) Azul else GrisOscuro,
+                                                fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                                            if (sel) {
+                                                Spacer(Modifier.width(6.dp))
+                                                Icon(Icons.Filled.Check, null,
+                                                    modifier = Modifier.size(12.dp), tint = Azul)
+                                            }
+                                        }
+                                    },
+                                    onClick = {
+                                        if (valor == 9999) viewModel.limpiarFiltros()
+                                        else viewModel.aplicarFiltroPorParticipantes(valor)
+                                        mostrarMenuFiltro = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 },
                 trailingIcon = {
                     if (textoBusquedaUbicacion.isNotEmpty()) {

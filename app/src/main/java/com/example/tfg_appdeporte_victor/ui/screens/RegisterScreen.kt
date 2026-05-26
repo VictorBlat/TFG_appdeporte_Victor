@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -68,17 +69,17 @@ fun RegisterScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(140.dp)
+                        .clip(RoundedCornerShape(28.dp))
                         .background(Blanco.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
                         painter = painterResource(id = R.mipmap.logo_normal_foreground),
                         contentDescription = "SportApp Logo",
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .fillMaxWidth(0.45f)
-                            .aspectRatio(2.5f)
+                            .size(140.dp)
                     )
                 }
                 Spacer(Modifier.height(10.dp))

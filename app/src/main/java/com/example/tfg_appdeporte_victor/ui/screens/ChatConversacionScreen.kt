@@ -36,12 +36,11 @@ fun ChatConversacionScreen(
     val listState = rememberLazyListState()
     val usuarioId = viewModel.obtenerUsuarioActualId()
 
-    // Inicializar con el chatId
     LaunchedEffect(chatId) {
         viewModel.inicializar(chatId)
     }
 
-    // Scroll automático al último mensaje
+    // Scroll automático al último mensaje cuando llegan nuevos
     LaunchedEffect(uiState) {
         if (uiState is ChatConversacionUiState.Success) {
             val mensajes = (uiState as ChatConversacionUiState.Success).mensajes
@@ -56,7 +55,33 @@ fun ChatConversacionScreen(
             .fillMaxSize()
             .background(GrisClaro)
     ) {
-        // Contenido de mensajes
+        // ── Cabecera con botón volver ─────────────────────────────────────────
+        Surface(shadowElevation = 2.dp, color = Blanco) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onVolver) {
+                    Icon(
+                        Icons.Filled.ArrowBack,
+                        contentDescription = "Volver",
+                        tint = Azul
+                    )
+                }
+                Text(
+                    text = chatNombre,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = GrisOscuro,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // ── Mensajes ──────────────────────────────────────────────────────────
         Box(modifier = Modifier.weight(1f)) {
             when (uiState) {
                 is ChatConversacionUiState.Loading -> {
@@ -64,24 +89,24 @@ fun ChatConversacionScreen(
                         CircularProgressIndicator(color = Azul)
                     }
                 }
-
                 is ChatConversacionUiState.Error -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            (uiState as ChatConversacionUiState.Error).mensaje,
-                            color = Rojo
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                (uiState as ChatConversacionUiState.Error).mensaje,
+                                color = Rojo
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = { viewModel.inicializar(chatId) }) {
+                                Text("Reintentar")
+                            }
+                        }
                     }
                 }
-
                 is ChatConversacionUiState.Success -> {
                     val mensajes = (uiState as ChatConversacionUiState.Success).mensajes
-
                     if (mensajes.isEmpty()) {
-                        Box(
-                            Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("👋", style = MaterialTheme.typography.displaySmall)
                                 Spacer(Modifier.height(8.dp))
@@ -95,10 +120,7 @@ fun ChatConversacionScreen(
                     } else {
                         LazyColumn(
                             state = listState,
-                            contentPadding = PaddingValues(
-                                horizontal = 16.dp,
-                                vertical = 8.dp
-                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
@@ -114,15 +136,14 @@ fun ChatConversacionScreen(
             }
         }
 
-        // Barra de escritura
-        Surface(
-            shadowElevation = 8.dp,
-            color = Blanco
-        ) {
+        // ── Barra de escritura ────────────────────────────────────────────────
+        Surface(shadowElevation = 8.dp, color = Blanco) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .navigationBarsPadding()
+                    .imePadding(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
@@ -141,14 +162,11 @@ fun ChatConversacionScreen(
 
                 Spacer(Modifier.width(8.dp))
 
-                // Botón enviar
                 Box(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (mensajeActual.isNotBlank()) Azul else GrisBorde
-                        ),
+                        .background(if (mensajeActual.isNotBlank()) Azul else GrisBorde),
                     contentAlignment = Alignment.Center
                 ) {
                     IconButton(
@@ -177,10 +195,7 @@ fun ChatConversacionScreen(
 }
 
 @Composable
-private fun BurbujaMensaje(
-    mensaje: Mensaje,
-    esMio: Boolean
-) {
+private fun BurbujaMensaje(mensaje: Mensaje, esMio: Boolean) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = if (esMio) Alignment.End else Alignment.Start
@@ -205,9 +220,7 @@ private fun BurbujaMensaje(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-
         Spacer(Modifier.height(2.dp))
-
         Text(
             text = mensaje.fechaHora.take(16).replace("T", " "),
             style = MaterialTheme.typography.labelSmall,

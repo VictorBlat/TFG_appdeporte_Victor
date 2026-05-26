@@ -56,7 +56,7 @@ class HomeRepository {
         return listOf(
             "⚽ Fútbol",
             "🎾 Tenis",
-            "🏀 Basket",
+            "🏀 Baloncesto",
             "🏃 Running",
             "🚴 Ciclismo",
             "🏊 Natación",

@@ -27,7 +27,7 @@ sealed class BottomNavItem(
     )
     object Actividades : BottomNavItem(
         route = Routes.ACTIVIDADES,
-        titulo = "Actividades",
+        titulo = "Eventos",
         iconoSeleccionado = Icons.Filled.SportsSoccer,
         iconoNoSeleccionado = Icons.Outlined.SportsSoccer
     )

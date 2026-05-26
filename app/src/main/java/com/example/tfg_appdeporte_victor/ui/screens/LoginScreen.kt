@@ -65,8 +65,8 @@ fun LoginScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .size(140.dp)
+                        .clip(RoundedCornerShape(28.dp))
                         .background(Blanco.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -75,8 +75,7 @@ fun LoginScreen(
                         contentDescription = "SportApp Logo",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .width(400.dp)
-                            .height(200.dp)
+                            .size(140.dp)
                     )
                 }
                 Spacer(Modifier.height(12.dp))

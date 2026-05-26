@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +27,7 @@ import com.example.tfg_appdeporte_victor.viewmodel.AmigosViewModel
 
 @Composable
 fun AmigosScreen(
+    onIrAChat: (chatId: String, chatNombre: String) -> Unit = { _, _ -> },
     viewModel: AmigosViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,7 +105,9 @@ fun AmigosScreen(
                         UsuarioCard(
                             usuario = usuario,
                             estadoAmistad = datos.estadosAmistad[usuario.id] ?: "ninguno",
-                            onEnviarSolicitud = { viewModel.enviarSolicitud(usuario.id) }
+                            onEnviarSolicitud = { viewModel.enviarSolicitud(usuario.id) },
+                            onIrAChat = { chatId, chatNombre -> onIrAChat(chatId, chatNombre) },
+                            amigoId = usuario.id
                         )
                     }
                 }
@@ -199,8 +203,12 @@ private fun SolicitudAmistad(
 private fun UsuarioCard(
     usuario: Perfil,
     estadoAmistad: String,
-    onEnviarSolicitud: () -> Unit
+    onEnviarSolicitud: () -> Unit,
+    onIrAChat: (chatId: String, chatNombre: String) -> Unit = { _, _ -> },
+    amigoId: String = ""
 ) {
+    val scope = rememberCoroutineScope()
+    val chatRepository = remember { com.example.tfg_appdeporte_victor.repository.ChatRepository() }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -256,25 +264,52 @@ private fun UsuarioCard(
             // Botón según estado de amistad
             when (estadoAmistad) {
                 "aceptado" -> {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = IconoVerde.copy(alpha = 0.12f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = IconoVerde.copy(alpha = 0.12f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = IconoVerde
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    "Amigos",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = IconoVerde
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    try {
+                                        val chatId = chatRepository.crearOEntrarChatAmigo(
+                                            amigoId,
+                                            usuario.nombre.ifEmpty { "Usuario" }
+                                        )
+                                        onIrAChat(chatId, usuario.nombre.ifEmpty { "Usuario" })
+                                    } catch (_: Exception) {}
+                                }
+                            },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Azul)
                         ) {
                             Icon(
-                                Icons.Filled.Check,
-                                null,
-                                modifier = Modifier.size(14.dp),
-                                tint = IconoVerde
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                "Amigos",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = IconoVerde
+                                Icons.Filled.Chat,
+                                contentDescription = "Chatear",
+                                tint = Blanco,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

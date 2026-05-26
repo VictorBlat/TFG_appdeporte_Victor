@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.tfg_appdeporte_victor.R
 import androidx.compose.ui.text.font.FontWeight
@@ -50,8 +51,10 @@ object Routes {
     const val RACHA = "racha"
     const val TROFEOS = "trofeos"
 
-    fun chatConversacion(chatId: String, chatNombre: String) =
-        "chat_conversacion/$chatId/$chatNombre"
+    fun chatConversacion(chatId: String, chatNombre: String): String {
+        val enc = java.net.URLEncoder.encode(chatNombre, "UTF-8")
+        return "chat_conversacion/$chatId/$enc"
+    }
 
     fun actividadesFiltradas(deporte: String) = "actividades/$deporte"
 }
@@ -97,13 +100,21 @@ fun AppNavigation() {
                     title = {
                         when (rutaActual) {
                             Routes.HOME -> {
-                                Image(
-                                    painter = painterResource(id = R.mipmap.logo_normal_foreground),
-                                    contentDescription = "SportApp",
+                                Box(
                                     modifier = Modifier
-                                        .height(32.dp)
-                                        .wrapContentWidth()
-                                )
+                                        .size(140.dp)
+                                        .clip(RoundedCornerShape(28.dp))
+                                        .background(Blanco.copy(alpha = 0.2f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.mipmap.logo_normal_foreground),
+                                        contentDescription = "SportApp Logo",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .size(280.dp)
+                                    )
+                                }
                             }
                             else -> Text(
                                 text = when (rutaActual) {
@@ -278,10 +289,15 @@ fun AppNavigation() {
                 }
                 composable(Routes.CHAT_CONVERSACION) { backStackEntry ->
                     val chatId = backStackEntry.arguments?.getString("chatId") ?: ""
-                    val chatNombre = backStackEntry.arguments?.getString("chatNombre") ?: ""
+                    val chatNombreCod = backStackEntry.arguments?.getString("chatNombre") ?: ""
+                    val chatNombre = try {
+                        java.net.URLDecoder.decode(chatNombreCod, "UTF-8")
+                    } catch (_: Exception) { chatNombreCod }
+                    // Para chats dm| el nombre ya viene resuelto desde ChatScreen/AmigosScreen
+                    val nombreVisible = chatNombre
                     ChatConversacionScreen(
                         chatId = chatId,
-                        chatNombre = chatNombre,
+                        chatNombre = nombreVisible,
                         onVolver = { navController.popBackStack() }
                     )
                 }
@@ -295,7 +311,11 @@ fun AppNavigation() {
                     )
                 }
                 composable(Routes.AMIGOS) {
-                    AmigosScreen()
+                    AmigosScreen(
+                        onIrAChat = { chatId, chatNombre ->
+                            navController.navigate(Routes.chatConversacion(chatId, chatNombre))
+                        }
+                    )
                 }
                 composable(Routes.RACHA) {
                     RachaScreen()

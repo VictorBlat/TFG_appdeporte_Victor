@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,15 +18,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.tfg_appdeporte_victor.model.PerfilDeportivo
+import com.example.tfg_appdeporte_victor.repository.SoporteRepository
 import com.example.tfg_appdeporte_victor.ui.theme.*
 import com.example.tfg_appdeporte_victor.viewmodel.PerfilAccionState
 import com.example.tfg_appdeporte_victor.viewmodel.PerfilUiState
 import com.example.tfg_appdeporte_victor.viewmodel.PerfilViewModel
+import kotlinx.coroutines.launch
 
 val nivelesDisponibles = listOf("Principiante", "Intermedio", "Avanzado", "Profesional")
 
@@ -41,6 +48,8 @@ fun PerfilScreen(
 
     var mostrarDialogoDeporte by remember { mutableStateOf(false) }
     var mostrarDialogoCerrarSesion by remember { mutableStateOf(false) }
+    var mostrarDialogoSoporte by remember { mutableStateOf(false) }
+    var mostrarDialogoPrivacidad by remember { mutableStateOf(false) }
 
     LaunchedEffect(accionState) {
         if (accionState is PerfilAccionState.Success) {
@@ -326,7 +335,7 @@ fun PerfilScreen(
                                 icono = Icons.Filled.SupportAgent,
                                 titulo = "Hablar con soporte",
                                 subtitulo = "¿Tienes algún problema?",
-                                onClick = { /* Abrirá formulario de soporte */ }
+                                onClick = { mostrarDialogoSoporte = true }
                             )
 
                             HorizontalDivider(
@@ -338,7 +347,7 @@ fun PerfilScreen(
                                 icono = Icons.Filled.PrivacyTip,
                                 titulo = "Política de privacidad",
                                 subtitulo = "Cómo usamos tus datos",
-                                onClick = { /* Abrirá política de privacidad */ }
+                                onClick = { mostrarDialogoPrivacidad = true }
                             )
                         }
                     }
@@ -423,6 +432,20 @@ fun PerfilScreen(
                     Text("Cancelar", color = GrisTexto)
                 }
             }
+        )
+    }
+
+    // Diálogo soporte
+    if (mostrarDialogoSoporte) {
+        DialogoSoporte(
+            onDismiss = { mostrarDialogoSoporte = false }
+        )
+    }
+
+    // Diálogo política de privacidad
+    if (mostrarDialogoPrivacidad) {
+        DialogoPrivacidad(
+            onDismiss = { mostrarDialogoPrivacidad = false }
         )
     }
 }
@@ -600,4 +623,396 @@ private fun DialogoAnadirDeporte(
             }
         }
     )
+}
+// ─────────────────────────────────────────────────────────────
+// Diálogo: Crear incidencia / Hablar con soporte
+// ─────────────────────────────────────────────────────────────
+@Composable
+private fun DialogoSoporte(
+    onDismiss: () -> Unit
+) {
+    val repository = remember { SoporteRepository() }
+    val scope = rememberCoroutineScope()
+
+    var asunto by remember { mutableStateOf("") }
+    var descripcion by remember { mutableStateOf("") }
+    var tipoSeleccionado by remember { mutableStateOf("") }
+    var enviado by remember { mutableStateOf(false) }
+    var enviando by remember { mutableStateOf(false) }
+    var errorEnvio by remember { mutableStateOf<String?>(null) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .wrapContentHeight(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Blanco),
+            elevation = CardDefaults.cardElevation(8.dp)
+        ) {
+            Column(modifier = Modifier.padding(24.dp)) {
+
+                // Cabecera
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(AzulContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.SupportAgent,
+                            contentDescription = null,
+                            tint = Azul,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            "Crear incidencia",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = GrisOscuro
+                        )
+                        Text(
+                            "El equipo responderá en menos de 24 h",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrisTexto
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                if (!enviado) {
+                    // Selector de tipo de incidencia
+                    Text(
+                        "Tipo de incidencia",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GrisTexto
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val tipos = listOf("Error técnico", "Problema con cuenta", "Sugerencia", "Otro")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(tipos) { tipo ->
+                            FilterChip(
+                                selected = tipoSeleccionado == tipo,
+                                onClick = { tipoSeleccionado = tipo },
+                                label = {
+                                    Text(tipo, style = MaterialTheme.typography.labelSmall)
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Azul,
+                                    selectedLabelColor = Blanco
+                                )
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Campo asunto
+                    OutlinedTextField(
+                        value = asunto,
+                        onValueChange = { asunto = it; errorEnvio = null },
+                        label = { Text("Asunto") },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Title, null, tint = Azul)
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Azul,
+                            focusedLabelColor = Azul
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Campo descripción
+                    OutlinedTextField(
+                        value = descripcion,
+                        onValueChange = { descripcion = it; errorEnvio = null },
+                        label = { Text("Descripción del problema") },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Description, null, tint = Azul)
+                        },
+                        minLines = 3,
+                        maxLines = 5,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Azul,
+                            focusedLabelColor = Azul
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    // Error de envío
+                    if (errorEnvio != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            errorEnvio!!,
+                            color = Rojo,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Spacer(Modifier.height(20.dp))
+
+                    // Botones
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDismiss, enabled = !enviando) {
+                            Text("Cancelar", color = GrisTexto)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                val tipo = tipoSeleccionado.ifEmpty { "General" }
+                                scope.launch {
+                                    enviando = true
+                                    errorEnvio = null
+                                    try {
+                                        repository.enviarIncidencia(tipo, asunto, descripcion)
+                                        enviado = true
+                                    } catch (e: Exception) {
+                                        errorEnvio = "Error al enviar. Inténtalo de nuevo."
+                                    } finally {
+                                        enviando = false
+                                    }
+                                }
+                            },
+                            enabled = asunto.isNotBlank() && descripcion.isNotBlank() && !enviando,
+                            colors = ButtonDefaults.buttonColors(containerColor = Azul),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            if (enviando) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = Blanco,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(Icons.Filled.Send, null, modifier = Modifier.size(16.dp))
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (enviando) "Enviando..." else "Enviar incidencia")
+                        }
+                    }
+                } else {
+                    // Estado de éxito
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = Azul,
+                            modifier = Modifier.size(56.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "¡Incidencia enviada!",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = GrisOscuro
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Hemos recibido tu consulta. El equipo de soporte\nrevisará tu incidencia y te contactará pronto.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrisTexto,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(20.dp))
+                        Button(
+                            onClick = onDismiss,
+                            colors = ButtonDefaults.buttonColors(containerColor = Azul),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Cerrar")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// Diálogo: Política de privacidad y términos y condiciones
+// ─────────────────────────────────────────────────────────────
+@Composable
+private fun DialogoPrivacidad(
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.85f),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Blanco),
+            elevation = CardDefaults.cardElevation(8.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+
+                // Cabecera fija
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Azul)
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.PrivacyTip,
+                        contentDescription = null,
+                        tint = Blanco,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Política de privacidad",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Blanco
+                        )
+                        Text(
+                            "Última actualización: mayo 2025",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Blanco.copy(alpha = 0.8f)
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, null, tint = Blanco)
+                    }
+                }
+
+                // Contenido scrollable
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp)
+                ) {
+
+                    SeccionPrivacidad(
+                        titulo = "1. Responsable del tratamiento",
+                        contenido = "SportApp es la aplicación desarrollada como Trabajo de Fin de Grado (TFG) del ciclo formativo de Desarrollo de Aplicaciones Multiplataforma (DAM). El responsable del tratamiento de los datos personales recopilados a través de esta aplicación es el autor del proyecto, en adelante denominado «el Responsable»."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "2. Datos que recopilamos",
+                        contenido = "Al utilizar SportApp podemos recopilar los siguientes datos personales:\n\n• Información de registro: nombre, dirección de correo electrónico y contraseña cifrada.\n• Información de perfil: ubicación, deportes favoritos y nivel deportivo.\n• Datos de actividad: eventos creados, participaciones, chats y misiones completadas.\n• Datos técnicos: dirección IP, tipo de dispositivo, sistema operativo y versión de la aplicación."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "3. Finalidad del tratamiento",
+                        contenido = "Los datos recogidos se utilizan exclusivamente para:\n\n• Gestionar el registro e inicio de sesión en la aplicación.\n• Mostrar y personalizar el perfil deportivo del usuario.\n• Facilitar la búsqueda y participación en actividades deportivas.\n• Posibilitar la comunicación entre usuarios mediante el sistema de chat.\n• Enviar notificaciones relacionadas con la actividad del usuario.\n• Mejorar el rendimiento y la experiencia de uso de la aplicación."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "4. Base legal del tratamiento",
+                        contenido = "El tratamiento de sus datos personales se basa en el consentimiento expreso otorgado en el momento del registro en la aplicación, de conformidad con el Reglamento General de Protección de Datos (RGPD) de la Unión Europea y la Ley Orgánica 3/2018 de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD)."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "5. Conservación de los datos",
+                        contenido = "Los datos personales se conservarán mientras el usuario mantenga su cuenta activa en la aplicación. Una vez que el usuario solicite la eliminación de su cuenta, los datos serán suprimidos en un plazo máximo de 30 días naturales, salvo que exista obligación legal de conservarlos durante un período superior."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "6. Comunicación de datos a terceros",
+                        contenido = "SportApp utiliza Supabase como proveedor de infraestructura en la nube para el almacenamiento seguro de los datos. Dicho proveedor actúa como encargado del tratamiento y está sujeto a las mismas garantías de protección de datos. No se cederán datos a terceros con fines comerciales ni publicitarios sin el consentimiento expreso del usuario."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "7. Derechos del usuario",
+                        contenido = "El usuario tiene derecho a:\n\n• Acceso: obtener confirmación de si se están tratando sus datos.\n• Rectificación: solicitar la corrección de datos inexactos o incompletos.\n• Supresión: solicitar la eliminación de sus datos personales.\n• Limitación: solicitar la restricción del tratamiento en determinadas circunstancias.\n• Portabilidad: recibir sus datos en un formato estructurado y de uso común.\n• Oposición: oponerse al tratamiento de sus datos en cualquier momento.\n\nPara ejercer cualquiera de estos derechos, el usuario puede hacerlo a través de la opción «Hablar con soporte» disponible en esta misma pantalla."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "8. Seguridad de los datos",
+                        contenido = "SportApp implementa medidas técnicas y organizativas adecuadas para garantizar la seguridad de los datos personales, incluyendo el cifrado de contraseñas, comunicaciones mediante HTTPS y acceso restringido a la base de datos. No obstante, ningún sistema de transmisión por Internet es completamente seguro, por lo que no podemos garantizar la seguridad absoluta de la información."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "9. Menores de edad",
+                        contenido = "SportApp no está dirigida a menores de 14 años. Si tienes conocimiento de que un menor ha proporcionado datos personales sin consentimiento parental, te pedimos que lo notifiques a través del canal de soporte para proceder a su eliminación inmediata."
+                    )
+
+                    SeccionPrivacidad(
+                        titulo = "10. Modificaciones de la política",
+                        contenido = "Nos reservamos el derecho de modificar esta Política de Privacidad para adaptarla a cambios legislativos o mejoras en el servicio. Cualquier modificación relevante será notificada al usuario a través de la aplicación con al menos 15 días de antelación a su entrada en vigor."
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    HorizontalDivider(color = GrisBorde)
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        "SportApp v1.0 — TFG DAM 2025-2026\nVersión del documento: 1.0",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GrisTexto,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // Botón cerrar fijo al fondo
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Azul),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Entendido")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeccionPrivacidad(titulo: String, contenido: String) {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = GrisOscuro
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = contenido,
+            style = MaterialTheme.typography.bodySmall,
+            color = GrisTexto,
+            lineHeight = 18.sp
+        )
+    }
 }
