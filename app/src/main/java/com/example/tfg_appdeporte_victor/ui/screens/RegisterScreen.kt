@@ -9,13 +9,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.tfg_appdeporte_victor.R
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -66,12 +69,18 @@ fun RegisterScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(140.dp)
+                        .clip(RoundedCornerShape(28.dp))
                         .background(Blanco.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🏃", fontSize = 30.sp)
+                    Image(
+                        painter = painterResource(id = R.mipmap.logo_normal_foreground),
+                        contentDescription = "SportApp Logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(140.dp)
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(

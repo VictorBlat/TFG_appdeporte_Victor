@@ -8,6 +8,9 @@ data class EventoResumen(
     val titulo: String = "",
     val deporte: String = "",
     val ubicacion: String = "",
+    val fecha: String = "",
+    val hora: String = "",
     val participantes: Int = 0,
-    val emoji: String = ""
+    val maxParticipantes: Int = 10,
+    val emoji: String = "🏃"
 )

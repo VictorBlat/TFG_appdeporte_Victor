@@ -78,12 +78,22 @@ class CrearEventoViewModel : ViewModel() {
     fun onHoraChange(valor: String) { _hora.value = valor }
     fun onMaxParticipantesChange(valor: String) { _maxParticipantes.value = valor }
 
-    fun onUbicacionSeleccionada(latitud: Double, longitud: Double) {
+    fun onUbicacionSeleccionada(latitud: Double, longitud: Double, direccion: String = "%.4f, %.4f".format(latitud, longitud)) {
         _ubicacionSeleccionada.value = UbicacionSeleccionada(
             latitud = latitud,
             longitud = longitud,
-            direccion = "%.4f, %.4f".format(latitud, longitud)
+            direccion = direccion
         )
+    }
+
+    fun resetFormulario() {
+        _titulo.value = ""
+        _deporte.value = ""
+        _descripcion.value = ""
+        _fecha.value = ""
+        _hora.value = ""
+        _maxParticipantes.value = "10"
+        _ubicacionSeleccionada.value = null
     }
 
     fun crearEvento() {
@@ -113,6 +123,7 @@ class CrearEventoViewModel : ViewModel() {
                 )
 
                 repository.crearEvento(nuevoEvento)
+                resetFormulario()
                 _uiState.value = CrearEventoUiState.Success
 
             } catch (e: Exception) {

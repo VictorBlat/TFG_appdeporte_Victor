@@ -11,8 +11,11 @@ data class EventoActividad(
     val descripcion: String = "",
     val ubicacion: String = "",
     val fecha: String = "",
+    val hora: String = "",
     @SerialName("creador_id")
     val creadorId: String = "",
+    @SerialName("nombre_creador")
+    val nombreCreador: String = "",
     val participantes: Int = 0,
     @SerialName("max_participantes")
     val maxParticipantes: Int = 10,
