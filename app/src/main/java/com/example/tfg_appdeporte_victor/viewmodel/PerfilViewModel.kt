@@ -36,7 +36,6 @@ class PerfilViewModel : ViewModel() {
     private val _accionState = MutableStateFlow<PerfilAccionState>(PerfilAccionState.Idle)
     val accionState: StateFlow<PerfilAccionState> = _accionState
 
-    // Campos editables
     private val _nombre = MutableStateFlow("")
     val nombre: StateFlow<String> = _nombre
 
@@ -82,7 +81,6 @@ class PerfilViewModel : ViewModel() {
 
     fun toggleModoEdicion() {
         _modoEdicion.value = !_modoEdicion.value
-        // Si cancela edición, restaura valores originales
         if (!_modoEdicion.value) {
             val estadoActual = _uiState.value
             if (estadoActual is PerfilUiState.Success) {

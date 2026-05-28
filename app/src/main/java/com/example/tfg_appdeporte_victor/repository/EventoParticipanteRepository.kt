@@ -47,7 +47,6 @@ class EventoParticipanteRepository {
 
         val tabla = tablaDelEvento(eventoId)
 
-        // Insertar participante
         client.from("evento_participante").insert(
             EventoParticipante(
                 eventoId = eventoId,
@@ -55,7 +54,6 @@ class EventoParticipanteRepository {
             )
         )
 
-        // Obtener info del evento para el nombre del chat (solo eventos normales tienen chat)
         val evento = if (tabla == "evento_actividad") {
             client
                 .from("evento_actividad")
@@ -64,7 +62,6 @@ class EventoParticipanteRepository {
                 .firstOrNull()
         } else null
 
-        // Incrementar contador en la tabla correcta
         val contador = client
             .from(tabla)
             .select { filter { eq("id", eventoId) } }
@@ -77,14 +74,11 @@ class EventoParticipanteRepository {
             filter { eq("id", eventoId) }
         }
 
-        // Entrar al chat solo si es un evento normal
-        // El nombre incluye el deporte para que la UI pueda mostrar el emoji correcto
         if (evento != null) {
             try {
                 val nombreChat = "${evento.deporte}|${evento.titulo}"
                 chatRepository.crearOEntrarChatEvento(eventoId, nombreChat)
             } catch (_: Exception) {
-                // No bloquear si falla el chat
             }
         }
     }
@@ -95,7 +89,6 @@ class EventoParticipanteRepository {
 
         val tabla = tablaDelEvento(eventoId)
 
-        // Eliminar participante
         client.from("evento_participante").delete {
             filter {
                 eq("evento_id", eventoId)
@@ -103,7 +96,6 @@ class EventoParticipanteRepository {
             }
         }
 
-        // Decrementar contador en la tabla correcta
         val evento = client
             .from(tabla)
             .select { filter { eq("id", eventoId) } }
@@ -116,16 +108,13 @@ class EventoParticipanteRepository {
             filter { eq("id", eventoId) }
         }
 
-        // Salir del chat del evento automáticamente
         try {
             salirChatEvento(eventoId, usuarioId)
         } catch (_: Exception) {
-            // No bloquear si falla el chat
         }
     }
 
     private suspend fun salirChatEvento(eventoId: String, usuarioId: String) {
-        // Buscar el chat del evento
         val chats = client
             .from("chat")
             .select { filter { eq("evento_id", eventoId) } }
@@ -133,7 +122,6 @@ class EventoParticipanteRepository {
 
         val chatId = chats.firstOrNull()?.id ?: return
 
-        // Eliminar al usuario del chat
         client.from("chat_participante").delete {
             filter {
                 eq("chat_id", chatId)

@@ -40,7 +40,6 @@ fun ChatConversacionScreen(
         viewModel.inicializar(chatId)
     }
 
-    // Scroll automático al último mensaje cuando llegan nuevos
     LaunchedEffect(uiState) {
         if (uiState is ChatConversacionUiState.Success) {
             val mensajes = (uiState as ChatConversacionUiState.Success).mensajes
@@ -55,7 +54,6 @@ fun ChatConversacionScreen(
             .fillMaxSize()
             .background(GrisClaro)
     ) {
-        // ── Cabecera con botón volver ─────────────────────────────────────────
         Surface(shadowElevation = 2.dp, color = Blanco) {
             Row(
                 modifier = Modifier
@@ -81,7 +79,6 @@ fun ChatConversacionScreen(
             }
         }
 
-        // ── Mensajes ──────────────────────────────────────────────────────────
         Box(modifier = Modifier.weight(1f)) {
             when (uiState) {
                 is ChatConversacionUiState.Loading -> {
@@ -136,7 +133,6 @@ fun ChatConversacionScreen(
             }
         }
 
-        // ── Barra de escritura ────────────────────────────────────────────────
         Surface(shadowElevation = 8.dp, color = Blanco) {
             Row(
                 modifier = Modifier

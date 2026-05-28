@@ -100,7 +100,6 @@ private fun HomeContenido(
             .background(GrisClaro),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
-        // Stats con navegación
         item {
             SeccionEstadisticas(
                 stats = stats,
@@ -111,10 +110,8 @@ private fun HomeContenido(
             )
         }
 
-        // Banner hero
         item { BannerHero(onExplorar = onIrAActividades) }
 
-        // Título próximos eventos
         item {
             Row(
                 modifier = Modifier
@@ -170,7 +167,6 @@ private fun HomeContenido(
             Spacer(Modifier.height(8.dp))
         }
 
-        // Deportes al final
         item {
             Text(
                 "Explorar deportes",
@@ -340,7 +336,7 @@ fun EventoCardNuevo(
     evento: EventoResumen,
     yaUnido: Boolean = false,
     onUnirse: () -> Unit = {},
-    onSalir: () -> Unit = {}  // <- añadir esto
+    onSalir: () -> Unit = {}
 ) {
     val ocupacion = if (evento.maxParticipantes > 0) {
         evento.participantes.toFloat() / evento.maxParticipantes.toFloat()

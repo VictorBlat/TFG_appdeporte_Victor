@@ -86,8 +86,6 @@ fun AppNavigation() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = navBackStackEntry?.destination?.route
     val mostrarMenu = rutaActual in rutasConMenu
-
-    // ViewModel de notificaciones compartido
     val notifViewModel: NotificacionesViewModel = viewModel()
     val notificaciones by notifViewModel.notificaciones.collectAsStateWithLifecycle()
     val mostrarPanel by notifViewModel.mostrarPanel.collectAsStateWithLifecycle()
@@ -132,7 +130,6 @@ fun AppNavigation() {
                         }
                     },
                     navigationIcon = {
-                        // Botón atrás para pantallas secundarias
                         if (rutaActual in listOf(
                                 Routes.AMIGOS,
                                 Routes.RACHA,
@@ -147,7 +144,6 @@ fun AppNavigation() {
                     actions = {
                         when (rutaActual) {
                             Routes.HOME -> {
-                                // Campanita con badge de notificaciones
                                 Box {
                                     IconButton(onClick = {
                                         notifViewModel.togglePanel()
@@ -293,7 +289,6 @@ fun AppNavigation() {
                     val chatNombre = try {
                         java.net.URLDecoder.decode(chatNombreCod, "UTF-8")
                     } catch (_: Exception) { chatNombreCod }
-                    // Para chats dm| el nombre ya viene resuelto desde ChatScreen/AmigosScreen
                     val nombreVisible = chatNombre
                     ChatConversacionScreen(
                         chatId = chatId,
@@ -325,7 +320,6 @@ fun AppNavigation() {
                 }
             }
 
-            // Panel de notificaciones como Dialog
             if (mostrarPanel) {
                 PanelNotificaciones(
                     notificaciones = notificaciones,
@@ -364,7 +358,6 @@ private fun PanelNotificaciones(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
 
-                // Header del panel
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -397,7 +390,6 @@ private fun PanelNotificaciones(
                     }
                 }
 
-                // Lista de notificaciones
                 if (notificaciones.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -464,7 +456,6 @@ private fun NotificacionCard(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icono según tipo
             Box(
                 modifier = Modifier
                     .size(42.dp)

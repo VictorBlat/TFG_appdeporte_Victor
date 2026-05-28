@@ -75,21 +75,16 @@ fun CrearEventoScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    // Estado del buscador de ubicación
     var textoBusqueda by remember { mutableStateOf("") }
     var sugerencias by remember { mutableStateOf<List<SugerenciaUbicacion>>(emptyList()) }
     var mostrarSugerencias by remember { mutableStateOf(false) }
     var buscando by remember { mutableStateOf(false) }
 
-    // Cuando se selecciona una ubicación, rellenar el campo con el nombre
     LaunchedEffect(ubicacion) {
         if (ubicacion != null && ubicacion!!.direccion != textoBusqueda) {
-            // Solo actualizar si viene del buscador, no del tap en mapa
         }
     }
 
-    // Búsqueda con debounce
     LaunchedEffect(textoBusqueda) {
         if (textoBusqueda.length < 3) {
             sugerencias = emptyList()
@@ -163,7 +158,6 @@ fun CrearEventoScreen(
         ) {
             Spacer(Modifier.height(4.dp))
 
-            // ── Información del evento ──────────────────────────────
             SeccionCard(titulo = "Información del evento") {
 
                 OutlinedTextField(
@@ -210,7 +204,6 @@ fun CrearEventoScreen(
                 )
             }
 
-            // ── Cuándo y cuántos ───────────────────────────────────
             SeccionCard(titulo = "Cuándo y cuántos") {
 
                 OutlinedTextField(
@@ -266,15 +259,12 @@ fun CrearEventoScreen(
                 )
             }
 
-            // ── Ubicación ──────────────────────────────────────────
             SeccionCard(titulo = "Ubicación") {
 
-                // Campo buscador
                 OutlinedTextField(
                     value = textoBusqueda,
                     onValueChange = { texto ->
                         textoBusqueda = texto
-                        // Si el usuario borra el campo, limpiar ubicación
                         if (texto.isEmpty()) viewModel.onUbicacionSeleccionada(0.0, 0.0, "")
                     },
                     label = { Text("Buscar lugar") },
@@ -303,7 +293,6 @@ fun CrearEventoScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // Lista de sugerencias
                 if (mostrarSugerencias && sugerencias.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
                     Card(
@@ -357,7 +346,6 @@ fun CrearEventoScreen(
 
                 Spacer(Modifier.height(8.dp))
 
-                // Indicador de ubicación seleccionada
                 if (ubicacion != null && ubicacion!!.direccion.isNotEmpty()) {
                     Row(
                         modifier = Modifier
@@ -383,7 +371,6 @@ fun CrearEventoScreen(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                // Texto de ayuda para tap en mapa
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -408,7 +395,6 @@ fun CrearEventoScreen(
 
                 Spacer(Modifier.height(8.dp))
 
-                // Mapa
                 MapaSeleccionUbicacion(
                     latitudMarcador = ubicacion?.latitud,
                     longitudMarcador = ubicacion?.longitud,
@@ -425,7 +411,6 @@ fun CrearEventoScreen(
                 )
             }
 
-            // Error
             if (uiState is CrearEventoUiState.Error) {
                 Text(
                     text = (uiState as CrearEventoUiState.Error).mensaje,
@@ -435,7 +420,6 @@ fun CrearEventoScreen(
                 )
             }
 
-            // Botón crear
             Button(
                 onClick = { viewModel.crearEvento() },
                 enabled = formularioValido && uiState !is CrearEventoUiState.Loading,
@@ -464,7 +448,6 @@ fun CrearEventoScreen(
     }
 }
 
-// Busca ubicaciones usando Nominatim (OpenStreetMap) — no requiere API key
 private fun buscarUbicacionesNominatim(query: String): List<SugerenciaUbicacion> {
     val q = URLEncoder.encode(query, "UTF-8")
     val url = "https://nominatim.openstreetmap.org/search?q=$q&format=json&limit=5&countrycodes=es&accept-language=es"

@@ -40,7 +40,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.util.Calendar
 
-// Colores por deporte
+
 fun colorParaDeporte(deporte: String): Color {
     return when (deporte.lowercase().trim()) {
         "fútbol", "futbol" -> Color(0xFF22C55E)
@@ -104,7 +104,6 @@ fun ActividadesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Mostrar snackbar cuando hay un mensaje de acción
     LaunchedEffect(mensajeAccion) {
         mensajeAccion?.let { mensaje ->
             scope.launch {
@@ -117,14 +116,12 @@ fun ActividadesScreen(
         }
     }
 
-    // Aplicar filtro inicial si viene de HomeScreen
     LaunchedEffect(deporteInicial) {
         if (deporteInicial.isNotEmpty()) {
             viewModel.aplicarFiltroPorDeporte(deporteInicial)
         }
     }
 
-    // Sheet de detalle del evento
     if (eventoSeleccionado != null) {
         DetalleEventoSheet(
             evento = eventoSeleccionado!!,
@@ -154,7 +151,6 @@ fun ActividadesScreen(
                 .padding(innerPadding)
                 .background(GrisClaro)
         ) {
-            // Barra de búsqueda por ubicación
             OutlinedTextField(
                 value = textoBusquedaUbicacion,
                 onValueChange = {
@@ -229,7 +225,6 @@ fun ActividadesScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
-            // Filtros por deporte
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -257,7 +252,6 @@ fun ActividadesScreen(
                 }
             }
 
-            // Fila: fecha + filtro participantes + toggle vista
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -266,7 +260,6 @@ fun ActividadesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Filtro fecha
                     OutlinedButton(
                         onClick = { mostrarDialogoFecha = true },
                         shape = RoundedCornerShape(8.dp),
@@ -286,7 +279,6 @@ fun ActividadesScreen(
                         )
                     }
 
-                    // Filtro participantes
                     OutlinedButton(
                         onClick = { mostrarFiltroParticipantes = true },
                         shape = RoundedCornerShape(8.dp),
@@ -311,7 +303,6 @@ fun ActividadesScreen(
                     }
                 }
 
-                // Toggle Lista / Mapa
                 Row {
                     IconButton(onClick = { if (mostrarMapa) viewModel.toggleVista() }) {
                         Icon(
@@ -330,7 +321,6 @@ fun ActividadesScreen(
                 }
             }
 
-            // Indicador filtros activos
             if (filtroActual !is FiltroActividad.Ninguno) {
                 Row(
                     modifier = Modifier
@@ -357,7 +347,6 @@ fun ActividadesScreen(
                 }
             }
 
-            // Contenido
             when (uiState) {
                 is ActividadesUiState.Loading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -421,7 +410,6 @@ fun ActividadesScreen(
         }
     }
 
-    // Diálogo filtro por participantes
     if (mostrarFiltroParticipantes) {
         AlertDialog(
             onDismissRequest = { mostrarFiltroParticipantes = false },
@@ -487,7 +475,6 @@ fun ActividadesScreen(
         )
     }
 
-    // Diálogo filtro por fecha
     if (mostrarDialogoFecha) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoFecha = false },
@@ -521,7 +508,6 @@ fun ActividadesScreen(
     }
 }
 
-// Card del evento con colores por deporte
 @Composable
 private fun EventoActividadCard(
     evento: EventoActividad,
@@ -555,7 +541,6 @@ private fun EventoActividadCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Icono con color del deporte
                     Box(
                         modifier = Modifier
                             .size(46.dp)
@@ -573,7 +558,6 @@ private fun EventoActividadCard(
                             color = if (lleno) Rojo else GrisOscuro,
                             fontWeight = FontWeight.Bold
                         )
-                        // Badge deporte con su color
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = colorDeporte.copy(alpha = 0.12f)
@@ -589,7 +573,6 @@ private fun EventoActividadCard(
                     }
                 }
 
-                // Participantes sin fondo
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.People,
@@ -609,7 +592,6 @@ private fun EventoActividadCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // Fecha, hora y ubicación
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -662,7 +644,6 @@ private fun EventoActividadCard(
 
             Spacer(Modifier.height(8.dp))
 
-            // Barra de progreso con color del deporte o rojo si lleno
             LinearProgressIndicator(
                 progress = { ocupacion.coerceIn(0f, 1f) },
                 modifier = Modifier
@@ -675,12 +656,10 @@ private fun EventoActividadCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // Botones
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Botón ver detalle
                 OutlinedButton(
                     onClick = onVerDetalle,
                     modifier = Modifier.weight(1f),
@@ -701,7 +680,6 @@ private fun EventoActividadCard(
                     )
                 }
 
-                // Botón unirse / desapuntarse con estado de carga
                 if (yaUnido) {
                     OutlinedButton(
                         onClick = onSalir,
@@ -762,7 +740,6 @@ private fun EventoActividadCard(
     }
 }
 
-// Card de detalle del evento con X para cerrar
 @Composable
 private fun DetalleEventoSheet(
     evento: EventoActividad,
@@ -790,7 +767,6 @@ private fun DetalleEventoSheet(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
 
-                // Cabecera: emoji + título + X
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -831,7 +807,6 @@ private fun DetalleEventoSheet(
                             }
                         }
                     }
-                    // Botón X para cerrar
                     IconButton(
                         onClick = onCerrar,
                         modifier = Modifier.size(32.dp)
@@ -849,7 +824,6 @@ private fun DetalleEventoSheet(
                 HorizontalDivider(color = GrisBorde)
                 Spacer(Modifier.height(12.dp))
 
-                // Creador
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -883,7 +857,6 @@ private fun DetalleEventoSheet(
 
                 Spacer(Modifier.height(12.dp))
 
-                // Fecha y hora
                 InfoFila(
                     icono = Icons.Filled.CalendarMonth,
                     etiqueta = "Fecha",
@@ -892,7 +865,6 @@ private fun DetalleEventoSheet(
 
                 Spacer(Modifier.height(8.dp))
 
-                // Ubicación
                 InfoFila(
                     icono = Icons.Filled.LocationOn,
                     etiqueta = "Ubicación",
@@ -901,7 +873,6 @@ private fun DetalleEventoSheet(
 
                 Spacer(Modifier.height(8.dp))
 
-                // Participantes + barra
                 InfoFila(
                     icono = Icons.Filled.People,
                     etiqueta = "Participantes",
@@ -918,7 +889,6 @@ private fun DetalleEventoSheet(
                     trackColor = GrisBorde
                 )
 
-                // Descripción
                 if (evento.descripcion.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     HorizontalDivider(color = GrisBorde)
@@ -936,7 +906,6 @@ private fun DetalleEventoSheet(
                     )
                 }
 
-                // Banner estado (lleno / ya apuntado)
                 if (lleno || yaUnido) {
                     Spacer(Modifier.height(12.dp))
                     Surface(
@@ -968,7 +937,6 @@ private fun DetalleEventoSheet(
 
                 Spacer(Modifier.height(16.dp))
 
-                // Botón de acción principal
                 if (yaUnido) {
                     Button(
                         onClick = onSalir,

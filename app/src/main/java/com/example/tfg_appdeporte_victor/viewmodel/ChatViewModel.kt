@@ -39,7 +39,6 @@ class ChatViewModel : ViewModel() {
     private val _abriendo = MutableStateFlow(false)
     val abriendo: StateFlow<Boolean> = _abriendo
 
-    // Error visible al usuario si falla abrir chat
     private val _errorAbrir = MutableStateFlow<String?>(null)
     val errorAbrir: StateFlow<String?> = _errorAbrir
 
@@ -94,7 +93,6 @@ class ChatViewModel : ViewModel() {
             _errorAbrir.value = null
             try {
                 val chatId = repository.crearOEntrarChatAmigo(amigoId, nombreAmigo)
-                // Recargar lista antes de navegar para que aparezca el DM
                 cargarChats()
                 onChatListo(chatId, nombreAmigo)
             } catch (e: Exception) {

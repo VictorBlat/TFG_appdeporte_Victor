@@ -63,7 +63,6 @@ fun TrofeosScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Header trofeos
                     item {
                         Box(
                             modifier = Modifier
@@ -101,7 +100,6 @@ fun TrofeosScreen(
                                     )
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                // Botón recargar misiones
                                 OutlinedButton(
                                     onClick = { viewModel.cargarMisiones() },
                                     colors = ButtonDefaults.outlinedButtonColors(

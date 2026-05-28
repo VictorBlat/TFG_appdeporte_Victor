@@ -26,7 +26,6 @@ class ChatRepository {
     fun obtenerUsuarioActualId(): String =
         client.auth.currentUserOrNull()?.id ?: ""
 
-    // ── Chats del usuario ─────────────────────────────────────────────────────
 
     suspend fun obtenerMisChats(): List<Chat> {
         val usuarioId = obtenerUsuarioActualId()
@@ -46,7 +45,6 @@ class ChatRepository {
             .decodeList<Chat>()
     }
 
-    // ── Mensajes ──────────────────────────────────────────────────────────────
 
     suspend fun obtenerMensajes(chatId: String): List<Mensaje> {
         return client
@@ -66,7 +64,6 @@ class ChatRepository {
         )
     }
 
-    // ── Chat de evento ────────────────────────────────────────────────────────
 
     suspend fun crearOEntrarChatEvento(eventoId: String, nombreEvento: String): String {
         if (obtenerUsuarioActualId().isEmpty()) throw Exception("No hay sesión activa")
@@ -81,7 +78,6 @@ class ChatRepository {
         return resultado.data.trim().removeSurrounding("\"")
     }
 
-    // ── Chat privado con amigo ────────────────────────────────────────────────
 
     suspend fun crearOEntrarChatAmigo(amigoId: String, nombreAmigo: String): String {
         val usuarioId = obtenerUsuarioActualId()
@@ -97,7 +93,6 @@ class ChatRepository {
         return resultado.data.trim().removeSurrounding("\"")
     }
 
-    // ── Amigos ────────────────────────────────────────────────────────────────
 
     suspend fun obtenerPerfilesAmigos(): List<Perfil> {
         val usuarioId = obtenerUsuarioActualId()
@@ -127,15 +122,11 @@ class ChatRepository {
             .decodeList<Perfil>()
     }
 
-    // ── Resolver nombre legible ───────────────────────────────────────────────
 
-    // Los chats de evento se guardan como "deporte|titulo" → "⚽ Partido del domingo"
-    // Los DMs se guardan como "dm|uuid1|uuid2" → nombre del otro usuario
 
     suspend fun resolverNombreChat(chat: Chat): String {
         val nombre = chat.nombre
 
-        // Chat de evento: nombre formato "deporte|titulo"
         if (chat.eventoId != null) {
             val partes = nombre.split("|")
             return if (partes.size == 2) {
@@ -144,7 +135,6 @@ class ChatRepository {
             } else nombre
         }
 
-        // DM: nombre formato "dm|uuid1|uuid2"
         if (nombre.startsWith("dm|")) {
             val usuarioId = obtenerUsuarioActualId()
             val partes = nombre.removePrefix("dm|").split("|")
@@ -179,13 +169,11 @@ class ChatRepository {
         }
     }
 
-    // ── El receptor se une al chat cuando lo abre ─────────────────────────────
 
     suspend fun entrarChatComoReceptor(chatId: String) {
         entrarChatSiNoParticipa(chatId, obtenerUsuarioActualId())
     }
 
-    // ── Interno ───────────────────────────────────────────────────────────────
 
     private suspend fun entrarChatSiNoParticipa(chatId: String, usuarioId: String) {
         if (usuarioId.isBlank()) return

@@ -63,7 +63,6 @@ class HomeViewModel : ViewModel() {
                 val amigos = amigosRepo.obtenerAmigos()
                 val eventosParticipados = participanteRepo.obtenerTotalEventosParticipados()
 
-                // Calcular trofeos igual que TrofeosViewModel
                 val misiones = misionesRepo.obtenerProgresoMisiones(
                     diasConectado = totalDias,
                     eventosParticipados = eventosParticipados,
@@ -86,7 +85,7 @@ class HomeViewModel : ViewModel() {
                         totalEventos = eventos.size,
                         totalAmigos = amigos.size,
                         rachaActual = racha,
-                        totalTrofeos = totalTrofeos  // <- ahora real
+                        totalTrofeos = totalTrofeos
                     ),
                     eventosUnidos = eventosUnidos
                 )
@@ -102,9 +101,8 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 participanteRepo.unirseEvento(eventoId)
-                cargarDatos() // Recargar para reflejar cambios
+                cargarDatos()
             } catch (e: Exception) {
-                // Ya estaba unido o error
             }
         }
     }
@@ -113,9 +111,8 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 participanteRepo.salirEvento(eventoId)
-                cargarDatos() // Recargar para reflejar cambios
+                cargarDatos()
             } catch (e: Exception) {
-                // Error al salir
             }
         }
     }

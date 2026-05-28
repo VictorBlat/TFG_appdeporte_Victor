@@ -28,7 +28,7 @@ private data class EventoEspecialRaw(
 private fun EventoEspecialRaw.toEventoActividad() = EventoActividad(
     id            = id,
     titulo        = titulo,
-    deporte       = "⭐ $tipo",   // distingue visualmente los eventos especiales
+    deporte       = "⭐ $tipo",
     descripcion   = descripcion,
     ubicacion     = ubicacion,
     fecha         = fecha,

@@ -42,12 +42,10 @@ class ActividadesViewModel : ViewModel() {
     private val _mostrarMapa = MutableStateFlow(false)
     val mostrarMapa: StateFlow<Boolean> = _mostrarMapa
 
-    // Estado para mensajes de feedback al usuario (null = sin mensaje)
     private val _mensajeAccion = MutableStateFlow<String?>(null)
     val mensajeAccion: StateFlow<String?> = _mensajeAccion
 
-    // Estado para indicar que una acción de unirse/salir está en progreso
-    private val _cargandoAccion = MutableStateFlow<String?>(null) // eventoId en proceso
+    private val _cargandoAccion = MutableStateFlow<String?>(null)
     val cargandoAccion: StateFlow<String?> = _cargandoAccion
 
     init {
@@ -71,7 +69,6 @@ class ActividadesViewModel : ViewModel() {
                         repository.obtenerEventosPorMaxParticipantes(filtro.max)
                 }
 
-                // Comprobar eventos unidos
                 val eventosUnidos = mutableSetOf<String>()
                 eventos.forEach { evento ->
                     if (participanteRepo.estaUnido(evento.id)) {

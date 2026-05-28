@@ -54,7 +54,6 @@ fun RegisterScreen(
             .background(GrisClaro)
             .verticalScroll(rememberScrollState())
     ) {
-        // Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,7 +91,6 @@ fun RegisterScreen(
             }
         }
 
-        // Formulario
         Card(
             modifier = Modifier
                 .fillMaxWidth()

@@ -1,5 +1,7 @@
 package com.example.tfg_appdeporte_victor.repository
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.example.tfg_appdeporte_victor.data.SupabaseClient
 import com.example.tfg_appdeporte_victor.model.Mision
 import io.github.jan.supabase.auth.auth
@@ -25,7 +27,6 @@ class MisionesRepository {
     fun obtenerUsuarioActualId(): String =
         client.auth.currentUserOrNull()?.id ?: ""
 
-    // Definición estática de todas las misiones disponibles
     fun obtenerMisionesDisponibles(): List<Mision> = listOf(
         Mision(
             id = "dias_conectado_5",
@@ -83,7 +84,7 @@ class MisionesRepository {
         )
     )
 
-    // Obtener progreso de misiones del usuario
+    @RequiresApi(Build.VERSION_CODES.O)
     suspend fun obtenerProgresoMisiones(
         diasConectado: Int,
         eventosParticipados: Int,
@@ -92,7 +93,6 @@ class MisionesRepository {
     ): List<Mision> {
         val usuarioId = obtenerUsuarioActualId()
 
-        // Obtener misiones ya completadas en Supabase
         val misionesGuardadas = try {
             client.from("mision_usuario")
                 .select { filter { eq("usuario_id", usuarioId) } }
@@ -117,7 +117,6 @@ class MisionesRepository {
             val completada = mision.id in misionesCompletadasIds ||
                     progreso >= mision.meta
 
-            // Si se acaba de completar y no estaba guardada, guardarla
             if (completada && mision.id !in misionesCompletadasIds) {
                 try {
                     completarMision(mision.id)
@@ -131,6 +130,7 @@ class MisionesRepository {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private suspend fun completarMision(misionId: String) {
         val usuarioId = obtenerUsuarioActualId()
         try {
@@ -143,7 +143,6 @@ class MisionesRepository {
                 }
             )
         } catch (_: Exception) {
-            // Ya existía, actualizar
             client.from("mision_usuario").update(
                 buildJsonObject {
                     put("completada", true)
@@ -158,7 +157,6 @@ class MisionesRepository {
         }
     }
 
-    // Total de trofeos ganados
     fun calcularTotalTrofeos(misiones: List<Mision>): Int {
         return misiones
             .filter { it.completada }

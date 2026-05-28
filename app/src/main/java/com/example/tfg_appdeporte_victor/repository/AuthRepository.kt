@@ -18,7 +18,6 @@ class AuthRepository {
     }
 
     suspend fun iniciarSesion(email: String, password: String) {
-        // 1. Intentar login — traducir errores de Supabase a mensajes amigables
         try {
             auth.signInWith(Email) {
                 this.email = email
@@ -28,7 +27,6 @@ class AuthRepository {
             throw Exception(traducirErrorLogin(e.message ?: ""))
         }
 
-        // 2. Login correcto — comprobar si el usuario está baneado
         val usuarioId = auth.currentUserOrNull()?.id ?: return
         val baneado = try {
             client.from("usuario_baneado")
@@ -41,7 +39,6 @@ class AuthRepository {
         } catch (_: Exception) { false }
 
         if (baneado) {
-            // Cerrar sesión inmediatamente para que no pueda entrar
             auth.signOut()
             throw Exception("Tu cuenta ha sido suspendida. Contacta con soporte si crees que es un error.")
         }
@@ -53,7 +50,6 @@ class AuthRepository {
 
     fun usuarioActual() = auth.currentUserOrNull()
 
-    // Traduce los mensajes de error de Supabase a texto legible en español
     private fun traducirErrorLogin(mensajeOriginal: String): String {
         val msg = mensajeOriginal.lowercase()
         return when {

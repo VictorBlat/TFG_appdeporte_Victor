@@ -16,7 +16,6 @@ class RachaRepository {
     fun obtenerUsuarioActualId(): String =
         client.auth.currentUserOrNull()?.id ?: ""
 
-    // Registrar conexión de hoy
     @RequiresApi(Build.VERSION_CODES.O)
     suspend fun registrarConexionHoy() {
         val usuarioId = obtenerUsuarioActualId()
@@ -26,11 +25,10 @@ class RachaRepository {
                 RachaUsuario(usuarioId = usuarioId, fecha = hoy)
             )
         } catch (_: Exception) {
-            // Ya existe la conexión de hoy, ignorar
+
         }
     }
 
-    // Calcular racha actual en días consecutivos
     @RequiresApi(Build.VERSION_CODES.O)
     suspend fun obtenerRachaActual(): Int {
         val usuarioId = obtenerUsuarioActualId()
@@ -49,7 +47,6 @@ class RachaRepository {
         var fechaActual = LocalDate.parse(fechas[0])
         val hoy = LocalDate.now()
 
-        // Si no se conectó hoy ni ayer la racha se rompe
         if (fechaActual.isBefore(hoy.minusDays(1))) return 0
 
         for (i in 1 until fechas.size) {
@@ -64,7 +61,6 @@ class RachaRepository {
         return racha
     }
 
-    // Total días conectado
     suspend fun obtenerTotalDiasConectado(): Int {
         val usuarioId = obtenerUsuarioActualId()
         return client
