@@ -30,7 +30,6 @@ class RachaViewModel : ViewModel() {
     private fun registrarYCargar() {
         viewModelScope.launch {
             try {
-                // Registrar conexión de hoy automáticamente
                 repository.registrarConexionHoy()
                 val racha = repository.obtenerRachaActual()
                 val total = repository.obtenerTotalDiasConectado()

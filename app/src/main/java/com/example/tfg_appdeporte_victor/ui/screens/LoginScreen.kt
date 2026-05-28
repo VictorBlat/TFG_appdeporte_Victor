@@ -50,7 +50,6 @@ fun LoginScreen(
             .fillMaxSize()
             .background(GrisClaro)
     ) {
-        // Header con gradiente
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -93,7 +92,6 @@ fun LoginScreen(
             }
         }
 
-        // Formulario
         Card(
             modifier = Modifier
                 .fillMaxWidth()

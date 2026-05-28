@@ -33,7 +33,6 @@ fun AmigosScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val notificacion by viewModel.notificacion.collectAsStateWithLifecycle()
 
-    // Mostrar snackbar cuando llega una solicitud en tiempo real
     var mostrarSnackbar by remember { mutableStateOf(false) }
     LaunchedEffect(notificacion) {
         if (notificacion != null) mostrarSnackbar = true
@@ -71,7 +70,6 @@ fun AmigosScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Solicitudes pendientes recibidas
                     if (datos.solicitudesPendientes.isNotEmpty()) {
                         item {
                             Text(
@@ -91,7 +89,6 @@ fun AmigosScreen(
                         item { Spacer(Modifier.height(4.dp)) }
                     }
 
-                    // Todos los usuarios
                     item {
                         Text(
                             "Descubrir usuarios",
@@ -115,7 +112,6 @@ fun AmigosScreen(
         }
     }
 
-    // Snackbar notificación tiempo real
     if (mostrarSnackbar) {
         AlertDialog(
             onDismissRequest = {
@@ -219,7 +215,6 @@ private fun UsuarioCard(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Avatar con inicial
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -261,7 +256,6 @@ private fun UsuarioCard(
                 }
             }
 
-            // Botón según estado de amistad
             when (estadoAmistad) {
                 "aceptado" -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {

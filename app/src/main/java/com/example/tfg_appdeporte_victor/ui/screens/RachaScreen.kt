@@ -34,7 +34,6 @@ fun RachaScreen(
     ) {
         Spacer(Modifier.height(24.dp))
 
-        // Card principal de racha
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -64,7 +63,6 @@ fun RachaScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        // Stats adicionales
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -124,7 +122,6 @@ fun RachaScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        // Mensaje motivacional
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),

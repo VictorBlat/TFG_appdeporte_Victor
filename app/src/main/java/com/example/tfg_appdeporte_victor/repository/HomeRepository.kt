@@ -7,7 +7,6 @@ import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Modelo interno para decodificar desde Supabase
 @Serializable
 private data class EventoSupabase(
     val id: String = "",

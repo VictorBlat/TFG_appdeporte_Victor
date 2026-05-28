@@ -46,7 +46,6 @@ class AmigosViewModel : ViewModel() {
                 val amigos = repository.obtenerAmigos()
                 val solicitudes = repository.obtenerSolicitudesPendientes()
 
-                // Obtener estado de amistad con cada usuario
                 val estados = mutableMapOf<String, String>()
                 usuarios.forEach { usuario ->
                     estados[usuario.id] = repository.obtenerEstadoAmistad(usuario.id)

@@ -3,7 +3,7 @@ package com.example.tfg_appdeporte_victor.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Naranja — color primario principal
-val Azul = Color(0xFFED7D2A)           // renombrarlo sería mucho trabajo, lo mantenemos como variable
+val Azul = Color(0xFFED7D2A)
 val AzulClaro = Color(0xFFE88E51)
 val AzulOscuro = Color(0xFFE26410)
 val AzulContainer = Color(0xFF4CAF50)

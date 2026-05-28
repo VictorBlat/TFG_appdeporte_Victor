@@ -34,7 +34,6 @@ class ChatConversacionViewModel : ViewModel() {
 
     fun inicializar(chatId: String) {
         chatIdActual = chatId
-        // Registrarse como participante del chat (necesario para el receptor del DM)
         viewModelScope.launch {
             repository.entrarChatComoReceptor(chatId)
         }

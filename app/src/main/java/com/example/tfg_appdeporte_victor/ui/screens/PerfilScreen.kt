@@ -89,7 +89,6 @@ fun PerfilScreen(
                     .background(GrisClaro),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                // Header del perfil
                 item {
                     Box(
                         modifier = Modifier
@@ -99,7 +98,6 @@ fun PerfilScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            // Avatar
                             Box(
                                 modifier = Modifier
                                     .size(80.dp)
@@ -150,7 +148,6 @@ fun PerfilScreen(
 
                             Spacer(Modifier.height(16.dp))
 
-                            // Botón editar / guardar
                             OutlinedButton(
                                 onClick = {
                                     if (modoEdicion) viewModel.guardarPerfil()
@@ -178,7 +175,6 @@ fun PerfilScreen(
                     }
                 }
 
-                // Formulario de edición
                 if (modoEdicion) {
                     item {
                         Card(
@@ -254,7 +250,6 @@ fun PerfilScreen(
                     }
                 }
 
-                // Deportes favoritos
                 item {
                     Card(
                         modifier = Modifier
@@ -309,7 +304,6 @@ fun PerfilScreen(
                     }
                 }
 
-                // Sección de ajustes / soporte
                 item {
                     Card(
                         modifier = Modifier
@@ -353,7 +347,6 @@ fun PerfilScreen(
                     }
                 }
 
-                // Botón cerrar sesión
                 item {
                     Button(
                         onClick = { mostrarDialogoCerrarSesion = true },
@@ -380,7 +373,6 @@ fun PerfilScreen(
                     }
                 }
 
-                // Versión de la app
                 item {
                     Text(
                         text = "SportApp v1.0 — TFG DAM 2025-2026",
@@ -396,7 +388,6 @@ fun PerfilScreen(
         }
     }
 
-    // Diálogo añadir deporte
     if (mostrarDialogoDeporte) {
         DialogoAnadirDeporte(
             onConfirmar = { deporte, nivel ->
@@ -407,7 +398,6 @@ fun PerfilScreen(
         )
     }
 
-    // Diálogo cerrar sesión
     if (mostrarDialogoCerrarSesion) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoCerrarSesion = false },
@@ -435,14 +425,12 @@ fun PerfilScreen(
         )
     }
 
-    // Diálogo soporte
     if (mostrarDialogoSoporte) {
         DialogoSoporte(
             onDismiss = { mostrarDialogoSoporte = false }
         )
     }
 
-    // Diálogo política de privacidad
     if (mostrarDialogoPrivacidad) {
         DialogoPrivacidad(
             onDismiss = { mostrarDialogoPrivacidad = false }
@@ -624,9 +612,6 @@ private fun DialogoAnadirDeporte(
         }
     )
 }
-// ─────────────────────────────────────────────────────────────
-// Diálogo: Crear incidencia / Hablar con soporte
-// ─────────────────────────────────────────────────────────────
 @Composable
 private fun DialogoSoporte(
     onDismiss: () -> Unit
@@ -655,7 +640,6 @@ private fun DialogoSoporte(
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
 
-                // Cabecera
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -690,7 +674,6 @@ private fun DialogoSoporte(
                 Spacer(Modifier.height(20.dp))
 
                 if (!enviado) {
-                    // Selector de tipo de incidencia
                     Text(
                         "Tipo de incidencia",
                         style = MaterialTheme.typography.labelMedium,
@@ -716,7 +699,6 @@ private fun DialogoSoporte(
 
                     Spacer(Modifier.height(14.dp))
 
-                    // Campo asunto
                     OutlinedTextField(
                         value = asunto,
                         onValueChange = { asunto = it; errorEnvio = null },
@@ -735,7 +717,6 @@ private fun DialogoSoporte(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Campo descripción
                     OutlinedTextField(
                         value = descripcion,
                         onValueChange = { descripcion = it; errorEnvio = null },
@@ -753,7 +734,6 @@ private fun DialogoSoporte(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // Error de envío
                     if (errorEnvio != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -765,7 +745,6 @@ private fun DialogoSoporte(
 
                     Spacer(Modifier.height(20.dp))
 
-                    // Botones
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
@@ -808,7 +787,6 @@ private fun DialogoSoporte(
                         }
                     }
                 } else {
-                    // Estado de éxito
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -851,9 +829,6 @@ private fun DialogoSoporte(
     }
 }
 
-// ─────────────────────────────────────────────────────────────
-// Diálogo: Política de privacidad y términos y condiciones
-// ─────────────────────────────────────────────────────────────
 @Composable
 private fun DialogoPrivacidad(
     onDismiss: () -> Unit
@@ -872,7 +847,6 @@ private fun DialogoPrivacidad(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
 
-                // Cabecera fija
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -905,7 +879,6 @@ private fun DialogoPrivacidad(
                     }
                 }
 
-                // Contenido scrollable
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -978,7 +951,6 @@ private fun DialogoPrivacidad(
                     )
                 }
 
-                // Botón cerrar fijo al fondo
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

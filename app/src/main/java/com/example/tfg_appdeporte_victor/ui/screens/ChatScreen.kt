@@ -118,7 +118,6 @@ fun ChatScreen(
     }
 }
 
-// ── Pestaña Eventos ───────────────────────────────────────────────────────────
 
 @Composable
 private fun TabEventos(
@@ -144,7 +143,6 @@ private fun TabEventos(
             }
         }
         is ChatListUiState.Success -> {
-            // Solo los chats de evento (eventoId != null)
             val chatsEvento = uiState.chats.filter { it.chat.eventoId != null }
             if (chatsEvento.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -177,8 +175,6 @@ private fun TabEventos(
     }
 }
 
-// ── Pestaña Amigos ────────────────────────────────────────────────────────────
-
 @Composable
 private fun TabAmigos(
     amigosState: AmigosParaChatState,
@@ -188,7 +184,6 @@ private fun TabAmigos(
     onAbrirChat: (Perfil) -> Unit,
     onEntrarChatExistente: (chatId: String, chatNombre: String) -> Unit
 ) {
-    // Chats DM existentes (para mostrar los que ya están abiertos)
     val chatsDM = if (uiState is ChatListUiState.Success)
         uiState.chats.filter { it.chat.eventoId == null && it.chat.nombre.startsWith("dm|") }
     else emptyList()
@@ -223,7 +218,6 @@ private fun TabAmigos(
                 }
             } else {
                 LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-                    // Conversaciones DM abiertas
                     if (chatsDM.isNotEmpty()) {
                         item {
                             SeccionHeader("Conversaciones")
@@ -235,7 +229,6 @@ private fun TabAmigos(
                             )
                         }
                     }
-                    // Lista de amigos para iniciar nuevo chat
                     if (amigos.isNotEmpty()) {
                         item {
                             SeccionHeader("Amigos")
@@ -254,7 +247,6 @@ private fun TabAmigos(
     }
 }
 
-// ── Componentes ───────────────────────────────────────────────────────────────
 
 @Composable
 private fun SeccionHeader(texto: String) {
@@ -269,7 +261,6 @@ private fun SeccionHeader(texto: String) {
 
 @Composable
 private fun EventoChatCard(chatConNombre: ChatConNombre, onClick: () -> Unit) {
-    // nombreVisible = "⚽ Partido del domingo"
     val partes = chatConNombre.nombreVisible.split(" ", limit = 2)
     val emoji = if (partes.size == 2 && partes[0].length <= 2) partes[0] else "🏃"
     val titulo = if (partes.size == 2 && partes[0].length <= 2) partes[1] else chatConNombre.nombreVisible

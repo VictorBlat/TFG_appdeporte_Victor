@@ -20,7 +20,6 @@ class AmigosRepository {
     fun obtenerUsuarioActualId(): String =
         client.auth.currentUserOrNull()?.id ?: ""
 
-    // Obtener todos los usuarios excepto el actual
     suspend fun obtenerTodosUsuarios(): List<Perfil> {
         val usuarioId = obtenerUsuarioActualId()
         return client
@@ -30,7 +29,6 @@ class AmigosRepository {
             .filter { it.id != usuarioId }
     }
 
-    // Obtener amigos aceptados del usuario actual
     suspend fun obtenerAmigos(): List<Amigo> {
         val usuarioId = obtenerUsuarioActualId()
         return client
@@ -47,7 +45,6 @@ class AmigosRepository {
             .decodeList<Amigo>()
     }
 
-    // Solicitudes pendientes recibidas
     suspend fun obtenerSolicitudesPendientes(): List<Amigo> {
         val usuarioId = obtenerUsuarioActualId()
         return client
@@ -61,7 +58,6 @@ class AmigosRepository {
             .decodeList<Amigo>()
     }
 
-    // Enviar solicitud de amistad
     suspend fun enviarSolicitud(receptorId: String) {
         val usuarioId = obtenerUsuarioActualId()
         client.from("amigos").insert(
@@ -73,7 +69,6 @@ class AmigosRepository {
         )
     }
 
-    // Aceptar solicitud
     suspend fun aceptarSolicitud(amigoId: String) {
         client.from("amigos").update(
             mapOf("estado" to "aceptado")
@@ -82,7 +77,6 @@ class AmigosRepository {
         }
     }
 
-    // Rechazar solicitud
     suspend fun rechazarSolicitud(amigoId: String) {
         client.from("amigos").update(
             mapOf("estado" to "rechazado")
@@ -91,7 +85,6 @@ class AmigosRepository {
         }
     }
 
-    // Comprobar si ya son amigos o hay solicitud pendiente
     suspend fun obtenerEstadoAmistad(otroUsuarioId: String): String {
         val usuarioId = obtenerUsuarioActualId()
         val relaciones = client
@@ -115,7 +108,6 @@ class AmigosRepository {
         return relaciones.firstOrNull()?.estado ?: "ninguno"
     }
 
-    // Escuchar solicitudes en tiempo real
     fun escucharSolicitudesNuevas(): Flow<Amigo> {
         val usuarioId = obtenerUsuarioActualId()
         return client.realtime
